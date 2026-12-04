@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://ckppto5qjimii"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mqteh"]
+
+[node name="Terrain" type="Node2D" unique_id=1029132480]
+position = Vector2(100, 55)
+scale = Vector2(10, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=347121256]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=591790467]
+shape = SubResource("RectangleShape2D_mqteh")
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=1068262434]
+position = Vector2(0.1, 0)
