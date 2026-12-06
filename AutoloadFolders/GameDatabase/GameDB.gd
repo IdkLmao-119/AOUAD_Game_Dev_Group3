@@ -4,7 +4,7 @@ signal database_loaded
 signal database_load_failed(errors: PackedStringArray)
 
 const DATA_DIR := "res://data/"
-const KINDS := ["powerup", "enemy", "stage"]
+const KINDS := ["powerup", "enemy", "stage", "weapon"]
 
 var strict_mode := false
 var quiet := false
@@ -42,20 +42,8 @@ func load_all() -> bool:
 	return _finalize_load()
 
 
-func load_records(records: Array) -> bool:
-	_reset_storage()
-	load_errors.clear()
-	load_warnings.clear()
-	is_loaded = false
-
-	for record in records:
-		_validate_and_register(record, "")
-
-	return _finalize_load()
-
-
-func reload() -> bool:
-	return load_all()
+func is_valid_slug(value: String) -> bool:
+	return not value.is_empty() and _slug_regex.search(value) != null
 
 
 func _finalize_load() -> bool:
@@ -116,7 +104,7 @@ func _validate_and_register(entry: Variant, source_path: String) -> void:
 		return
 
 	var ctx := source_path if source_path != "" else db_entry.id
-	if db_entry.id == "" or _slug_regex.search(db_entry.id) == null:
+	if not is_valid_slug(db_entry.id):
 		load_errors.append("Invalid or empty id '%s' (%s)" % [db_entry.id, ctx])
 		return
 
@@ -151,6 +139,8 @@ func _resolve_kind(entry: DatabaseEntry) -> String:
 		return "enemy"
 	if entry is StageData:
 		return "stage"
+	if entry is WeaponData:
+		return "weapon"
 	return ""
 
 
@@ -174,20 +164,21 @@ func _validate_kind_fields(entry: DatabaseEntry, ctx: String) -> bool:
 		if s.scene_id.strip_edges() == "":
 			load_errors.append("StageData.scene_id must not be empty (%s)" % ctx)
 			valid = false
-		if s.unlock_flag != "" and _slug_regex.search(s.unlock_flag) == null:
+		if s.unlock_flag != "" and not is_valid_slug(s.unlock_flag):
 			load_errors.append("StageData.unlock_flag '%s' must match slug regex (%s)" % [s.unlock_flag, ctx])
 			valid = false
+	elif entry is WeaponData:
+		var w := entry as WeaponData
+		if w.damage < 1:
+			load_errors.append("WeaponData.damage must be >= 1 (%s)" % ctx)
+			valid = false
+		if w.max_durability < 1:
+			load_errors.append("WeaponData.max_durability must be >= 1 (%s)" % ctx)
+			valid = false
+		if w.attack_range <= 0.0:
+			load_errors.append("WeaponData.attack_range must be > 0.0 (%s)" % ctx)
+			valid = false
 	return valid
-
-
-func get_summary() -> String:
-	return "GameDB(powerups=%d, enemies=%d, stages=%d, errors=%d, warnings=%d)" % [
-		_records["powerup"].size(),
-		_records["enemy"].size(),
-		_records["stage"].size(),
-		load_errors.size(),
-		load_warnings.size(),
-	]
 
 
 func get_record(kind: String, id: String) -> DatabaseEntry:
@@ -198,18 +189,6 @@ func get_record(kind: String, id: String) -> DatabaseEntry:
 
 func has_record(kind: String, id: String) -> bool:
 	return _records.has(kind) and _records[kind].has(id)
-
-
-func get_ids(kind: String) -> Array:
-	if not _records.has(kind):
-		return []
-	return _records[kind].keys()
-
-
-func get_all(kind: String) -> Array:
-	if not _records.has(kind):
-		return []
-	return _records[kind].values()
 
 
 func get_powerup(id: String) -> PowerUpData:
@@ -224,34 +203,21 @@ func get_stage(id: String) -> StageData:
 	return get_record("stage", id) as StageData
 
 
+func get_weapon(id: String) -> WeaponData:
+	return get_record("weapon", id) as WeaponData
+
+
+func has_weapon(id: String) -> bool:
+	return has_record("weapon", id)
+
+
+func get_stage_by_scene_id(scene_id: String) -> StageData:
+	for item in _records["stage"].values():
+		var stage := item as StageData
+		if stage != null and stage.scene_id == scene_id:
+			return stage
+	return null
+
+
 func has_powerup(id: String) -> bool:
 	return has_record("powerup", id)
-
-
-func has_enemy(id: String) -> bool:
-	return has_record("enemy", id)
-
-
-func has_stage(id: String) -> bool:
-	return has_record("stage", id)
-
-
-func get_all_powerups() -> Array[PowerUpData]:
-	var result: Array[PowerUpData] = []
-	for item in get_all("powerup"):
-		result.append(item as PowerUpData)
-	return result
-
-
-func get_all_enemies() -> Array[EnemyData]:
-	var result: Array[EnemyData] = []
-	for item in get_all("enemy"):
-		result.append(item as EnemyData)
-	return result
-
-
-func get_all_stages() -> Array[StageData]:
-	var result: Array[StageData] = []
-	for item in get_all("stage"):
-		result.append(item as StageData)
-	return result

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_class_templates/enemy_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "enemy_hambie"
+display_name = "Feral Hambie"
+move_speed = 110.0
+contact_damage = 20
+stomp_bounce_velocity = -360.0
+max_hp = 65
+xp_reward = 50
+chase_speed = 170.0
+aggro_range = 230.0
+unkillable = false
+tint_color = Color(0.75, 0.28, 0.45, 1)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_class_templates/enemy_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "enemy_gwinam_boss"
+display_name = "Yoon Gwi-nam"
+move_speed = 125.0
+contact_damage = 22
+stomp_bounce_velocity = -380.0
+max_hp = 180
+xp_reward = 500
+chase_speed = 180.0
+aggro_range = 650.0
+unkillable = false
+tint_color = Color(0.96, 0.12, 0.24, 1)

@@ -121,7 +121,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="PromptPanel" type="PanelContainer" parent="NamePromptOverlay/PromptCenter"]
-custom_minimum_size = Vector2(380, 0)
+custom_minimum_size = Vector2(470, 0)
 layout_mode = 2
 
 [node name="PromptMargin" type="MarginContainer" parent="NamePromptOverlay/PromptCenter/PromptPanel"]
@@ -145,6 +145,48 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 placeholder_text = "Player"
+
+[node name="ClassRow" type="HBoxContainer" parent="NamePromptOverlay/PromptCenter/PromptPanel/PromptMargin/PromptVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BrawlerButton" type="Button" parent="NamePromptOverlay/PromptCenter/PromptPanel/PromptMargin/PromptVBox/ClassRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 36)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Brawler"
+
+[node name="MedicButton" type="Button" parent="NamePromptOverlay/PromptCenter/PromptPanel/PromptMargin/PromptVBox/ClassRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 36)
+layout_mode = 2
+toggle_mode = true
+text = "Medic"
+
+[node name="ScavengerButton" type="Button" parent="NamePromptOverlay/PromptCenter/PromptPanel/PromptMargin/PromptVBox/ClassRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 36)
+layout_mode = 2
+toggle_mode = true
+text = "Scavenger"
+
+[node name="NamraButton" type="Button" parent="NamePromptOverlay/PromptCenter/PromptPanel/PromptMargin/PromptVBox/ClassRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 36)
+layout_mode = 2
+toggle_mode = true
+text = "Halfbie"
+
+[node name="ClassPerkLabel" type="Label" parent="NamePromptOverlay/PromptCenter/PromptPanel/PromptMargin/PromptVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="PromptButtons" type="HBoxContainer" parent="NamePromptOverlay/PromptCenter/PromptPanel/PromptMargin/PromptVBox"]
 layout_mode = 2

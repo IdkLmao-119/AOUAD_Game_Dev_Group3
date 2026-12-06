@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://WorldScenesAndScripts/Character_Avatar/scene_script_player.gd" id="1_player"]
+[ext_resource type="Script" path="res://WorldScenesAndScripts/Character_Avatar/player_visual.gd" id="2_visual"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(24, 40)
@@ -18,8 +19,16 @@ offset_left = -12.0
 offset_top = -20.0
 offset_right = 12.0
 offset_bottom = 20.0
-color = Color(0.2, 0.65, 1, 1)
+pivot_offset = Vector2(12, 40)
+color = Color(0, 0, 0, 0)
+
+[node name="ArtRig" type="Node2D" parent="Visual"]
+position = Vector2(12, 20)
+script = ExtResource("2_visual")
 
 [node name="Camera2D" type="Camera2D" parent="."]
+limit_left = -60
+limit_bottom = 660
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
+drag_vertical_enabled = true

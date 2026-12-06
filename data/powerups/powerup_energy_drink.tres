@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerUpData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_class_templates/powerup_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "powerup_energy_drink"
+display_name = "Energy Drink"
+description = "+30% speed for 30s."
+tint_color = Color(0.25, 0.85, 1, 1)
+second_jump_scale = 1.0
+is_consumable = true
+speed_mult = 1.3
+buff_duration = 30.0

@@ -10,42 +10,58 @@ const DEFAULT_START_SCENE := "act_1"
 const NON_SAVABLE_SCENES := ["main_menu", "save_slots"]
 const MAX_PLAYER_NAME_LENGTH := 16
 const DEFAULT_PLAYER_NAME := "Runner"
+const DEFAULT_CLASS_ID := "scavenger"
+const MAX_HINTS := 5
+const CLASSES := {
+	"brawler": {"display_name": "Lee Su-hyeok (Brawler)", "short_name": "Brawler", "base_hp": 120, "base_damage": 12, "base_stamina": 80, "perk": "Iron Grip: 2x weapon durability", "uniform_accent": Color(0.28, 0.62, 0.96, 1.0)},
+	"medic": {"display_name": "Nam On-jo (Medic)", "short_name": "Medic", "base_hp": 90, "base_damage": 7, "base_stamina": 100, "perk": "Field Dressing: 2x healing", "uniform_accent": Color(0.30, 0.85, 0.60, 1.0)},
+	"scavenger": {"display_name": "Lee Cheong-san (Scavenger)", "short_name": "Scavenger", "base_hp": 100, "base_damage": 9, "base_stamina": 90, "perk": "Scrap Sense: glowing loot", "uniform_accent": Color(0.95, 0.72, 0.25, 1.0)},
+	"namra": {"display_name": "Choi Nam-ra (Halfbie)", "short_name": "Halfbie", "base_hp": 105, "base_damage": 11, "base_stamina": 95, "perk": "Halfbie Blood: 50% less Serum infection", "uniform_accent": Color(0.76, 0.36, 0.94, 1.0)},
+}
 
 signal slot_saved(slot: int)
 signal slot_loaded(slot: int)
 signal unlock_flag_added(flag: String)
 signal powerups_changed
 signal difficulty_changed(difficulty: String)
-signal coins_changed(amount: int)
 signal player_name_changed(player_name: String)
+signal progression_changed(level: int, xp: int, class_id: String)
+signal hints_changed(hints_left: int)
 
-var _current_slot: int = 1
+var _current_slot: int = 0
 var _player_name: String = DEFAULT_PLAYER_NAME
 var _difficulty: String = NEW_GAME_DIFFICULTY
 var _saved_scene: String = DEFAULT_START_SCENE
-var _coins: int = 0
 var _unlock_flags: Array[String] = []
 var _unlocked_powerups: Array[String] = []
-var _slug_regex := RegEx.new()
+var _class_id: String = DEFAULT_CLASS_ID
+var _xp: int = 0
+var _level: int = 1
+var _hints_left: int = MAX_HINTS
 
 
 func _ready() -> void:
-	_slug_regex.compile("^[a-z][a-z0-9_]*$")
 	load_settings.call_deferred()
 
 
 func new_game(player_name: String = DEFAULT_PLAYER_NAME) -> void:
+	var keep_diff := _difficulty
 	reset_state()
+	_difficulty = keep_diff
 	set_player_name(player_name)
 
 
 func reset_state() -> void:
+	_current_slot = 0
 	_player_name = DEFAULT_PLAYER_NAME
 	_difficulty = NEW_GAME_DIFFICULTY
 	_saved_scene = DEFAULT_START_SCENE
-	_coins = 0
 	_unlock_flags.clear()
 	_unlocked_powerups.clear()
+	_class_id = DEFAULT_CLASS_ID
+	_xp = 0
+	_level = 1
+	_hints_left = MAX_HINTS
 
 
 func build_save_data() -> Dictionary:
@@ -66,9 +82,12 @@ func build_save_data() -> Dictionary:
 		"difficulty": _difficulty,
 		"scene_id": scene_id,
 		"scene_name": scene_name,
-		"coins": _coins,
 		"unlock_flags": _unlock_flags.duplicate(),
 		"unlocked_powerups": _unlocked_powerups.duplicate(),
+		"class_id": _class_id,
+		"xp": _xp,
+		"level": _level,
+		"hints_left": _hints_left,
 	}
 
 
@@ -81,11 +100,16 @@ func apply_save_data(data: Dictionary) -> void:
 	var scene_id := str(data.get("scene_id", DEFAULT_START_SCENE))
 	if not scene_id.is_empty() and not (scene_id in NON_SAVABLE_SCENES):
 		_saved_scene = scene_id
-	set_coins(int(data.get("coins", 0)))
 	for flag in data.get("unlock_flags", []):
 		add_unlock_flag(str(flag))
 	for pid in data.get("unlocked_powerups", []):
 		unlock_powerup(str(pid))
+	set_class_id(str(data.get("class_id", DEFAULT_CLASS_ID)))
+	_xp = maxi(0, int(data.get("xp", 0)))
+	_level = maxi(1, int(data.get("level", 1 + (_xp / 100))))
+	_hints_left = clampi(int(data.get("hints_left", MAX_HINTS)), 0, MAX_HINTS)
+	progression_changed.emit(_level, _xp, _class_id)
+	hints_changed.emit(_hints_left)
 
 
 func get_saved_scene() -> String:
@@ -106,7 +130,7 @@ func set_player_name(raw_name: String) -> void:
 
 func _clean_player_name(raw_name: String) -> String:
 	var s := raw_name.strip_edges()
-	s = s.replace("[", "").replace("]", "")
+	s = s.replace("[", "").replace("]", "").replace("/", "")
 	if s.length() > MAX_PLAYER_NAME_LENGTH:
 		s = s.substr(0, MAX_PLAYER_NAME_LENGTH).strip_edges()
 	return DEFAULT_PLAYER_NAME if s.is_empty() else s
@@ -145,7 +169,7 @@ func get_unlock_flags() -> Array[String]:
 func unlock_powerup(powerup_id: String) -> bool:
 	if not _is_valid_slug(powerup_id):
 		return false
-	if not _db_knows("has_powerup", powerup_id):
+	if not GameDB.has_powerup(powerup_id):
 		return false
 	if powerup_id in _unlocked_powerups:
 		return false
@@ -162,23 +186,91 @@ func get_unlocked_powerups() -> Array[String]:
 	return _unlocked_powerups.duplicate()
 
 
-func get_coins() -> int:
-	return _coins
+func get_class_id() -> String:
+	return _class_id
 
 
-func set_coins(amount: int) -> void:
-	var clamped := maxi(0, amount)
-	if clamped == _coins:
+func set_class_id(cid: String) -> void:
+	var normalized := cid.to_lower().strip_edges()
+	if not CLASSES.has(normalized):
+		normalized = DEFAULT_CLASS_ID
+	if normalized == _class_id:
 		return
-	_coins = clamped
-	coins_changed.emit(_coins)
+	_class_id = normalized
+	progression_changed.emit(_level, _xp, _class_id)
 
 
-func add_coins(amount: int) -> void:
-	set_coins(_coins + amount)
+func get_class_config(cid: String = _class_id) -> Dictionary:
+	return CLASSES.get(cid, CLASSES[DEFAULT_CLASS_ID])
+
+
+func get_xp() -> int:
+	return _xp
+
+
+func get_xp_into_level() -> int:
+	return _xp % 100
+
+
+func get_most_recent_slot() -> int:
+	var best_slot := 0
+	var best_ts := ""
+	for slot in [1, 2, 3]:
+		var info := get_slot_info(slot)
+		if bool(info.get("exists", false)):
+			var ts := str(info.get("timestamp", ""))
+			if best_slot == 0 or ts > best_ts:
+				best_slot = slot
+				best_ts = ts
+	return best_slot
+
+
+func get_level() -> int:
+	return _level
+
+
+func add_xp(amount: int) -> int:
+	if amount <= 0:
+		return 0
+	_xp += amount
+	var new_level := 1 + (_xp / 100)
+	var gained := maxi(0, new_level - _level)
+	_level = new_level
+	if gained > 0:
+		var sfx := get_node_or_null("/root/SFXManager")
+		if sfx != null and sfx.has_method("play"):
+			sfx.play("level_up")
+	progression_changed.emit(_level, _xp, _class_id)
+	return gained
+
+
+func get_max_hp() -> int:
+	return int(get_class_config().get("base_hp", 100)) + (_level - 1) * 10
+
+
+func get_max_stamina() -> float:
+	return float(int(get_class_config().get("base_stamina", 90)) + (_level - 1) * 5)
+
+
+func get_base_damage() -> int:
+	return int(get_class_config().get("base_damage", 9)) + (_level - 1)
+
+
+func get_hints_left() -> int:
+	return _hints_left
+
+
+func use_hint() -> bool:
+	if _hints_left <= 0:
+		return false
+	_hints_left -= 1
+	hints_changed.emit(_hints_left)
+	return true
 
 
 func save_game(slot: int = _current_slot) -> bool:
+	if slot < 1:
+		return false
 	return save_slot(slot)
 
 
@@ -187,6 +279,8 @@ func load_game(slot: int = _current_slot) -> bool:
 
 
 func save_slot(slot: int) -> bool:
+	if slot < 1:
+		return false
 	_current_slot = slot
 	var ok := _write_json(_slot_path(slot), build_save_data())
 	if ok:
@@ -228,7 +322,6 @@ func get_slot_info(slot: int) -> Dictionary:
 			"version": 0,
 			"scene_id": "",
 			"scene_name": "",
-			"coins": 0,
 			"powerup_count": 0,
 			"difficulty": NEW_GAME_DIFFICULTY,
 			"player_name": DEFAULT_PLAYER_NAME,
@@ -239,10 +332,11 @@ func get_slot_info(slot: int) -> Dictionary:
 		"version": int(data.get("version", SAVE_FORMAT_VERSION)),
 		"scene_id": str(data.get("scene_id", DEFAULT_START_SCENE)),
 		"scene_name": str(data.get("scene_name", "")),
-		"coins": int(data.get("coins", 0)),
 		"powerup_count": (data.get("unlocked_powerups", []) as Array).size(),
 		"difficulty": str(data.get("difficulty", NEW_GAME_DIFFICULTY)),
 		"player_name": _clean_player_name(str(data.get("player_name", DEFAULT_PLAYER_NAME))),
+		"class_id": str(data.get("class_id", DEFAULT_CLASS_ID)),
+		"level": maxi(1, int(data.get("level", 1))),
 	}
 
 
@@ -276,14 +370,7 @@ func _slot_path(slot: int) -> String:
 
 
 func _is_valid_slug(value: String) -> bool:
-	return not value.is_empty() and _slug_regex.search(value) != null
-
-
-func _db_knows(method_name: String, id: String) -> bool:
-	var db := get_node_or_null("/root/GameDatabase")
-	if db != null and db.has_method(method_name):
-		return bool(db.call(method_name, id))
-	return true
+	return GameDB.is_valid_slug(value)
 
 
 func _write_json(path: String, data: Dictionary) -> bool:
@@ -300,7 +387,10 @@ func _write_json(path: String, data: Dictionary) -> bool:
 	var abs_tmp := ProjectSettings.globalize_path(tmp_path)
 	var abs_bak := ProjectSettings.globalize_path(path + ".bak")
 	if FileAccess.file_exists(path):
-		DirAccess.copy_absolute(abs_path, abs_bak)
+		if DirAccess.copy_absolute(abs_path, abs_bak) != OK:
+			return false
+		if DirAccess.remove_absolute(abs_path) != OK:
+			return false
 	return DirAccess.rename_absolute(abs_tmp, abs_path) == OK
 
 

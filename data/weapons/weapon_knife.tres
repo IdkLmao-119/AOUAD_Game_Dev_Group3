@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_class_templates/weapon_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "weapon_knife"
+display_name = "Cafeteria Knife"
+damage = 16
+max_durability = 10
+attack_range = 40.0
+knockback = 190.0
+cooldown = 0.18
+tint_color = Color(0.85, 0.88, 0.94, 1)

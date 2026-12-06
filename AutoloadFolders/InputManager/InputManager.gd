@@ -3,19 +3,13 @@ extends Node
 enum InputContext { NONE, MENU, GAMEPLAY }
 
 signal context_changed(new_context: InputContext)
-signal device_changed(player_id: int, device: StringName)
-signal interact_pressed(player_id: int)
-signal cancel_pressed(player_id: int)
 signal pause_pressed(player_id: int)
 
 const KEYBOARD_PLAYER_ID := 1
-const DEVICE_KEYBOARD := &"keyboard"
-const DEVICE_GAMEPAD := &"gamepad"
 
 @export var debug_log := false
 
 var context: InputContext = InputContext.NONE
-var _last_device: Dictionary = { KEYBOARD_PLAYER_ID: DEVICE_KEYBOARD }
 
 
 func _ready() -> void:
@@ -53,31 +47,31 @@ func is_jump_just_released() -> bool:
 	return is_gameplay_enabled() and Input.is_action_just_released("jump")
 
 
-func get_last_device(player_id: int = KEYBOARD_PLAYER_ID) -> StringName:
-	return _last_device.get(player_id, DEVICE_KEYBOARD)
+func is_attack_just_pressed() -> bool:
+	return is_gameplay_enabled() and Input.is_action_just_pressed("attack")
+
+
+func is_dodge_just_pressed() -> bool:
+	return is_gameplay_enabled() and Input.is_action_just_pressed("dodge")
+
+
+func is_interact_just_pressed() -> bool:
+	return is_gameplay_enabled() and Input.is_action_just_pressed("interact")
+
+
+func is_hint_just_pressed() -> bool:
+	return is_gameplay_enabled() and Input.is_action_just_pressed("mentor_hint")
+
+
+func is_parry_just_pressed() -> bool:
+	return is_gameplay_enabled() and Input.is_action_just_pressed("parry")
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		_set_device(KEYBOARD_PLAYER_ID, DEVICE_KEYBOARD)
-	elif event is InputEventJoypadButton and event.pressed:
-		_set_device(KEYBOARD_PLAYER_ID, DEVICE_GAMEPAD)
-
 	if context != InputContext.GAMEPLAY:
 		return
-	if event.is_action_pressed("tl_interact"):
-		interact_pressed.emit(KEYBOARD_PLAYER_ID)
-	elif event.is_action_pressed("tl_cancel"):
-		cancel_pressed.emit(KEYBOARD_PLAYER_ID)
-	elif event.is_action_pressed("tl_pause"):
+	if event.is_action_pressed("tl_pause"):
 		pause_pressed.emit(KEYBOARD_PLAYER_ID)
-
-
-func _set_device(player_id: int, device: StringName) -> void:
-	if _last_device.get(player_id) == device:
-		return
-	_last_device[player_id] = device
-	device_changed.emit(player_id, device)
 
 
 func _register_default_actions() -> void:
@@ -85,15 +79,42 @@ func _register_default_actions() -> void:
 		"move_left": [KEY_A, KEY_LEFT],
 		"move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE, KEY_W, KEY_UP],
-		"tl_interact": [KEY_E],
-		"tl_cancel": [KEY_BACKSPACE, KEY_X],
 		"tl_pause": [KEY_ESCAPE],
+		"attack": [KEY_J, KEY_Z, KEY_ENTER],
+		"dodge": [KEY_SHIFT, KEY_K, KEY_C],
+		"interact": [KEY_E, KEY_F],
+		"mentor_hint": [KEY_H],
+		"parry": [KEY_L, KEY_X],
 	}
 	for action_name in actions:
-		if not InputMap.has_action(action_name):
-			InputMap.add_action(action_name)
+		if InputMap.has_action(action_name):
+			continue
+		InputMap.add_action(action_name)
 		for keycode in actions[action_name]:
 			var ev := InputEventKey.new()
 			ev.keycode = keycode
-			if not InputMap.action_has_event(action_name, ev):
-				InputMap.action_add_event(action_name, ev)
+			InputMap.action_add_event(action_name, ev)
+		if action_name == "tl_pause":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_START
+			InputMap.action_add_event(action_name, joy_ev)
+		elif action_name == "attack":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_X
+			InputMap.action_add_event(action_name, joy_ev)
+		elif action_name == "dodge":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_B
+			InputMap.action_add_event(action_name, joy_ev)
+		elif action_name == "interact":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_Y
+			InputMap.action_add_event(action_name, joy_ev)
+		elif action_name == "mentor_hint":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_BACK
+			InputMap.action_add_event(action_name, joy_ev)
+		elif action_name == "parry":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_LEFT_SHOULDER
+			InputMap.action_add_event(action_name, joy_ev)

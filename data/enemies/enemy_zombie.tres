@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_class_templates/enemy_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "enemy_zombie"
+display_name = "Infected Student"
+move_speed = 85.0
+contact_damage = 12
+stomp_bounce_velocity = -360.0
+max_hp = 30
+xp_reward = 10
+chase_speed = 130.0
+aggro_range = 180.0
+unkillable = false
+tint_color = Color(0.42, 0.72, 0.36, 1)

@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_script")
 id = "stage_act_1"
-display_name = "Act 1 - Outskirts"
+display_name = "Act 1 - School Canteen"
 scene_id = "act_1"
 unlock_flag = ""

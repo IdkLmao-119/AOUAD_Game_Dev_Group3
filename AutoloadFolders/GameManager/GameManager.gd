@@ -1,5 +1,7 @@
 extends Node
 
+signal paused_changed(paused: bool)
+
 const SCENES := {
 	"main_menu": {
 		"path": "res://UIScenesAndScript/MainMenu/MainMenu.tscn",
@@ -17,50 +19,46 @@ const SCENES := {
 		"path": "res://WorldScenesAndScripts/1_Act1/Act1.tscn",
 		"input": "gameplay",
 		"pausable": true,
-		"display_name": "Act 1 - Outskirts",
+	},
+	"act_2": {
+		"path": "res://WorldScenesAndScripts/2_Act2/Act2.tscn",
+		"input": "gameplay",
+		"pausable": true,
+	},
+	"act_3": {
+		"path": "res://WorldScenesAndScripts/3_Act3/Act3.tscn",
+		"input": "gameplay",
+		"pausable": true,
 	},
 }
 
 const INPUT_CONTEXTS := {"none": 0, "menu": 1, "gameplay": 2}
 const FADE_TIME := 0.25
-const MUSIC_CROSSFADE_TIME := 1.0
-const LOADING_BAR_DELAY_MS := 250
 const SILENT_DB := -60.0
-const UI_THEME_PATH := "res://Assets/Themes/ui_theme.tres"
 
 var current_scene_id: String = ""
-var _scene_history: Array[String] = []
-var _transition_context: Dictionary = {}
 var _memory: Dictionary = {}
-var _is_transitioning: bool = false
-var _music_suppressed: bool = false
+var is_changing_scene: bool = false
 
 var _overlay_layer: CanvasLayer
 var _fade_rect: ColorRect
 var _title_label: Label
-var _music_a: AudioStreamPlayer
-var _music_b: AudioStreamPlayer
-var _active_music: int = 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_buses()
 	_build_overlay()
-	_setup_music_players()
 	_connect_input_manager()
 	_sync_initial_scene.call_deferred()
 
 
-func change_scene(scene_id: String, context: Dictionary = {}) -> void:
-	if _is_transitioning or not SCENES.has(scene_id):
+func change_scene(scene_id: String) -> void:
+	if is_changing_scene or not SCENES.has(scene_id):
 		return
-	_is_transitioning = true
+	is_changing_scene = true
 	set_paused(false)
 	_save_leaving_scene_state()
-	if not current_scene_id.is_empty() and current_scene_id != scene_id:
-		_scene_history.append(current_scene_id)
-	_transition_context = context.duplicate()
 
 	var tw := create_tween()
 	tw.tween_property(_fade_rect, "modulate:a", 1.0, FADE_TIME)
@@ -71,33 +69,21 @@ func change_scene(scene_id: String, context: Dictionary = {}) -> void:
 	if err == OK:
 		current_scene_id = scene_id
 		_apply_scene_input(cfg.get("input", "none"))
-		var display := str(cfg.get("display_name", ""))
+		_sync_scene_music(scene_id)
+		var display := get_scene_display_name(scene_id)
 		if cfg.get("pausable", false) and not display.is_empty():
 			flash_scene_title(display)
 
 	var tw_in := create_tween()
 	tw_in.tween_property(_fade_rect, "modulate:a", 0.0, FADE_TIME)
 	await tw_in.finished
-	_is_transitioning = false
+	is_changing_scene = false
 
 
-func reload_current_scene(context: Dictionary = {}) -> void:
+func reload_current_scene() -> void:
 	if current_scene_id.is_empty():
 		return
-	change_scene(current_scene_id, context)
-
-
-func go_back(fallback: String = "main_menu") -> void:
-	var target := fallback
-	if not _scene_history.is_empty():
-		target = _scene_history.pop_back()
-	change_scene(target)
-
-
-func consume_context() -> Dictionary:
-	var ctx := _transition_context.duplicate()
-	_transition_context.clear()
-	return ctx
+	change_scene(current_scene_id)
 
 
 func flash_scene_title(title: String) -> void:
@@ -121,7 +107,100 @@ func recall(key: String, default_value: Variant = null) -> Variant:
 	return _memory.get(key, default_value)
 
 
+func forget(key: String) -> void:
+	_memory.erase(key)
+
+
+func can_enter_scene(scene_id: String) -> bool:
+	var db := get_node_or_null("/root/GameDB")
+	var sm := get_node_or_null("/root/SaveManager")
+	if db != null and sm != null and db.has_method("get_stage_by_scene_id"):
+		var stage: StageData = db.get_stage_by_scene_id(scene_id)
+		if stage != null and not stage.unlock_flag.is_empty():
+			return sm.has_unlock_flag(stage.unlock_flag)
+	return true
+
+
+func set_sound_lure(pos: Vector2, duration: float = 6.0) -> void:
+	remember("sound_lure", {"pos": pos, "until_ms": Time.get_ticks_msec() + int(duration * 1000.0)})
+
+
+func get_active_lure_position() -> Variant:
+	var lure: Dictionary = recall("sound_lure", {})
+	if lure.is_empty() or Time.get_ticks_msec() > int(lure.get("until_ms", 0)):
+		return null
+	return lure.get("pos")
+
+
+func clear_sound_lure() -> void:
+	forget("sound_lure")
+
+
+func get_active_lure_remaining() -> float:
+	var lure: Dictionary = recall("sound_lure", {})
+	if lure.is_empty():
+		return 0.0
+	var rem_ms: int = int(lure.get("until_ms", 0)) - Time.get_ticks_msec()
+	return maxf(0.0, float(rem_ms) / 1000.0)
+
+
+func hit_stop(duration: float = 0.04) -> void:
+	if DisplayServer.get_name() == "headless" or Engine.time_scale < 0.99:
+		return
+	Engine.time_scale = 0.08
+	await get_tree().create_timer(duration, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+func spawn_floating_text(parent: Node, pos: Vector2, text: String, color: Color = Color.WHITE, font_size: int = 16) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.position = pos + Vector2(-48.0, -28.0)
+	lbl.custom_minimum_size = Vector2(96.0, 0.0)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.z_index = 40
+	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 0.95))
+	lbl.add_theme_constant_override("outline_size", 3)
+	parent.add_child(lbl)
+	var tw := lbl.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "position:y", lbl.position.y - 34.0, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.65)
+	tw.chain().tween_callback(lbl.queue_free)
+
+
+func spawn_burst(parent: Node, pos: Vector2, color: Color, count: int = 8, spread: float = 48.0) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	for i in count:
+		var rect := ColorRect.new()
+		var sz: float = randf_range(4.0, 7.0)
+		rect.size = Vector2(sz, sz)
+		rect.position = pos - Vector2(sz * 0.5, sz * 0.5)
+		rect.color = color
+		rect.z_index = 35
+		parent.add_child(rect)
+		var angle: float = (TAU * float(i) / float(maxi(1, count))) + randf_range(-0.35, 0.35)
+		var dist: float = randf_range(spread * 0.45, spread)
+		var target_pos: Vector2 = rect.position + Vector2(cos(angle), sin(angle)) * dist
+		var tw := rect.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(rect, "position", target_pos, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(rect, "modulate:a", 0.0, 0.30)
+		tw.tween_property(rect, "scale", Vector2(0.2, 0.2), 0.30)
+		tw.chain().tween_callback(rect.queue_free)
+
+
 func get_scene_display_name(scene_id: String) -> String:
+	var db := get_node_or_null("/root/GameDB")
+	if db != null and db.has_method("get_stage_by_scene_id"):
+		var stage: StageData = db.get_stage_by_scene_id(scene_id)
+		if stage != null:
+			return stage.display_name
 	if SCENES.has(scene_id):
 		return str(SCENES[scene_id].get("display_name", scene_id))
 	return scene_id
@@ -145,41 +224,27 @@ func _sync_initial_scene() -> void:
 		if SCENES[sid]["path"] == path:
 			current_scene_id = sid
 			_apply_scene_input(SCENES[sid].get("input", "none"))
+			_sync_scene_music(sid)
 			return
+
+
+func _sync_scene_music(scene_id: String) -> void:
+	var sfx := get_node_or_null("/root/SFXManager")
+	if sfx == null or not sfx.has_method("play_music"):
+		return
+	match scene_id:
+		"main_menu", "save_slots":
+			sfx.play_music("menu")
+		"act_1", "act_2":
+			sfx.play_music("tension")
+		"act_3":
+			sfx.play_music("boss")
 
 
 func _apply_scene_input(input_name: String) -> void:
 	var im := get_node_or_null("/root/InputManager")
 	if im != null and im.has_method("set_context"):
 		im.set_context(INPUT_CONTEXTS.get(input_name, 0))
-
-
-func play_music(stream: AudioStream, volume_db: float = 0.0) -> void:
-	if _music_suppressed or stream == null:
-		return
-	var incoming := _music_b if _active_music == 0 else _music_a
-	var outgoing := _music_a if _active_music == 0 else _music_b
-	_active_music = 1 - _active_music
-	incoming.stream = stream
-	incoming.volume_db = SILENT_DB
-	incoming.play()
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(incoming, "volume_db", volume_db, MUSIC_CROSSFADE_TIME)
-	if outgoing.playing:
-		tw.tween_property(outgoing, "volume_db", SILENT_DB, MUSIC_CROSSFADE_TIME)
-		tw.chain().tween_callback(outgoing.stop)
-
-
-func stop_music() -> void:
-	for p in [_music_a, _music_b]:
-		if p != null and p.playing:
-			p.stop()
-
-
-func set_music_suppressed(suppressed: bool) -> void:
-	_music_suppressed = suppressed
-	if suppressed:
-		stop_music()
 
 
 func is_paused() -> bool:
@@ -189,7 +254,10 @@ func is_paused() -> bool:
 func set_paused(paused: bool) -> void:
 	if paused and not _is_current_scene_pausable():
 		return
+	if get_tree().paused == paused:
+		return
 	get_tree().paused = paused
+	paused_changed.emit(paused)
 
 
 func toggle_pause() -> void:
@@ -201,10 +269,11 @@ func _is_current_scene_pausable() -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
+	if not (event.is_action_pressed("ui_cancel") or event.is_action_pressed("tl_pause")):
 		return
-	if get_tree().get_nodes_in_group("pause_submodal").size() > 0:
-		return
+	for node in get_tree().get_nodes_in_group("pause_submodal"):
+		if node is CanvasItem and node.is_visible_in_tree():
+			return
 	if current_scene_id == "save_slots":
 		return
 	if is_paused():
@@ -274,24 +343,13 @@ func _build_overlay() -> void:
 
 	_title_label = Label.new()
 	_title_label.visible = false
+	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_title_label.position.y = 48.0
-	var theme: Theme = load(UI_THEME_PATH) if ResourceLoader.exists(UI_THEME_PATH) else null
-	if theme != null:
-		_title_label.theme = theme
+	_title_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_title_label.offset_top = 48.0
+	_title_label.offset_bottom = 88.0
 	_overlay_layer.add_child(_title_label)
-
-
-func _setup_music_players() -> void:
-	_music_a = AudioStreamPlayer.new()
-	_music_a.bus = "Music"
-	add_child(_music_a)
-
-	_music_b = AudioStreamPlayer.new()
-	_music_b.bus = "Music"
-	add_child(_music_b)
 
 
 func _connect_input_manager() -> void:

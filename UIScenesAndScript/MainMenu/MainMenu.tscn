@@ -3,6 +3,7 @@
 [ext_resource type="Theme" path="res://UIScenesAndScript/Shared/ui_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://UIScenesAndScript/MainMenu/scene_script_main_menu.gd" id="2_script"]
 [ext_resource type="PackedScene" path="res://UIScenesAndScript/Options/Options.tscn" id="3_options"]
+[ext_resource type="Script" path="res://UIScenesAndScript/MainMenu/menu_backdrop.gd" id="4_backdrop"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -14,14 +15,15 @@ grow_vertical = 2
 theme = ExtResource("1_theme")
 script = ExtResource("2_script")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="MenuBackdrop" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.09, 0.1, 0.14, 1)
+mouse_filter = 2
+script = ExtResource("4_backdrop")
 
 [node name="MenuContent" type="CenterContainer" parent="."]
 unique_name_in_owner = true
@@ -33,43 +35,146 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="MenuContent"]
-custom_minimum_size = Vector2(320, 0)
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="TitleLabel" type="Label" parent="MenuContent/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 36
-text = "Platforming Game Prototype"
+theme_override_font_sizes/font_size = 34
+text = "All of Us Are Dead: School Escape"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="MenuContent/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Plan • Survive • Upgrade • Escape"
 horizontal_alignment = 1
 
 [node name="Spacer" type="Control" parent="MenuContent/VBox"]
-custom_minimum_size = Vector2(0, 12)
+custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
+
+[node name="ContinueButton" type="Button" parent="MenuContent/VBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Continue"
 
 [node name="StartButton" type="Button" parent="MenuContent/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Play (Save Slots)"
 
 [node name="QuickPlayButton" type="Button" parent="MenuContent/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "Quick Play Act 1"
+text = "Quick Play (Canteen)"
+
+[node name="StageSelectRow" type="HBoxContainer" parent="MenuContent/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Act1Button" type="Button" parent="MenuContent/VBox/StageSelectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Act 1"
+
+[node name="Act2Button" type="Button" parent="MenuContent/VBox/StageSelectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Act 2"
+
+[node name="Act3Button" type="Button" parent="MenuContent/VBox/StageSelectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Act 3"
+
+[node name="ControlsButton" type="Button" parent="MenuContent/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Controls"
 
 [node name="OptionsButton" type="Button" parent="MenuContent/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Options"
 
 [node name="ExitButton" type="Button" parent="MenuContent/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Exit"
+
+[node name="ControlsOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.08, 0.84)
+
+[node name="ControlsCenter" type="CenterContainer" parent="ControlsOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ControlsPanel" type="PanelContainer" parent="ControlsOverlay/ControlsCenter"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="ControlsMargin" type="MarginContainer" parent="ControlsOverlay/ControlsCenter/ControlsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="ControlsVBox" type="VBoxContainer" parent="ControlsOverlay/ControlsCenter/ControlsPanel/ControlsMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ControlsTitle" type="Label" parent="ControlsOverlay/ControlsCenter/ControlsPanel/ControlsMargin/ControlsVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Controls"
+horizontal_alignment = 1
+
+[node name="ControlsBody" type="Label" parent="ControlsOverlay/ControlsCenter/ControlsPanel/ControlsMargin/ControlsVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Move: A / D or Arrow Keys
+Jump / Double Jump: Space / W
+Melee Attack: J or Z
+Dodge Roll: Shift
+Parry: L
+Interact / Sound Lure: E
+Stage Hint: H
+Pause / Options: Esc"
+
+[node name="CloseControlsButton" type="Button" parent="ControlsOverlay/ControlsCenter/ControlsPanel/ControlsMargin/ControlsVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Close"
 
 [node name="OptionsMenu" parent="." instance=ExtResource("3_options")]
 unique_name_in_owner = true

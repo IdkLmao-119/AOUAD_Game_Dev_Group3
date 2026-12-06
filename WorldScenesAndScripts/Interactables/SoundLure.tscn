@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://WorldScenesAndScripts/Interactables/scene_script_sound_lure.gd" id="1_lure"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_lure"]
+size = Vector2(28, 28)
+
+[node name="SoundLure" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_lure")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_lure")
+
+[node name="Visual" type="ColorRect" parent="."]
+offset_left = -14.0
+offset_top = -14.0
+offset_right = 14.0
+offset_bottom = 14.0
+color = Color(0.3, 0.75, 0.95, 0)

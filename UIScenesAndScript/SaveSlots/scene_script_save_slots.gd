@@ -17,9 +17,15 @@ signal close_requested
 @onready var _player_name_input: LineEdit = %PlayerNameInput
 @onready var _cancel_name_button: Button = %CancelNameButton
 @onready var _confirm_name_button: Button = %ConfirmNameButton
+@onready var _brawler_button: Button = %BrawlerButton
+@onready var _medic_button: Button = %MedicButton
+@onready var _scavenger_button: Button = %ScavengerButton
+@onready var _namra_button: Button = %NamraButton
+@onready var _class_perk_label: Label = %ClassPerkLabel
 
 var _slot_buttons: Array[Button] = []
 var _selected_slot: int = -1
+var _selected_class_id: String = "brawler"
 
 
 func _ready() -> void:
@@ -38,6 +44,10 @@ func _ready() -> void:
 	_delete_save_button.pressed.connect(_on_delete_save_button_pressed)
 	_cancel_name_button.pressed.connect(_close_name_prompt)
 	_confirm_name_button.pressed.connect(_confirm_new_game)
+	_brawler_button.pressed.connect(_select_class.bind("brawler"))
+	_medic_button.pressed.connect(_select_class.bind("medic"))
+	_scavenger_button.pressed.connect(_select_class.bind("scavenger"))
+	_namra_button.pressed.connect(_select_class.bind("namra"))
 	_player_name_input.text_submitted.connect(_on_name_submitted)
 	_player_name_input.max_length = 20
 	_player_name_input.placeholder_text = "Player"
@@ -46,6 +56,7 @@ func _ready() -> void:
 
 	refresh_slot_labels()
 	_update_action_buttons()
+	_select_class(_selected_class_id)
 
 	if visible and not _slot_buttons.is_empty():
 		_slot_buttons[0].grab_focus()
@@ -93,12 +104,19 @@ func refresh_slot_labels() -> void:
 		var info: Dictionary = SaveManager.get_slot_info(slot)
 		if info.get("exists", false):
 			var player_name := String(info.get("player_name", "Player"))
-			var scene_name := String(info.get("saved_scene", "act_1"))
+			var scene_name := String(info.get("scene_name", ""))
+			if scene_name.is_empty():
+				scene_name = String(info.get("scene_id", "act_1"))
 			var difficulty := String(info.get("difficulty", "casual")).capitalize()
 			var powerups := int(info.get("powerup_count", 0))
-			_slot_buttons[i].text = "Slot %d: %s — %s (%s, %d Power-Ups)" % [
+			var class_id := String(info.get("class_id", "brawler"))
+			var class_short := String(SaveManager.CLASSES.get(class_id, {}).get("short_name", class_id.capitalize()))
+			var level := int(info.get("level", 1))
+			_slot_buttons[i].text = "Slot %d: %s (Lv.%d %s) — %s (%s, %d Power-Ups)" % [
 				slot,
 				player_name,
+				level,
+				class_short,
 				scene_name,
 				difficulty,
 				powerups,
@@ -149,12 +167,30 @@ func _on_delete_save_button_pressed() -> void:
 	SaveManager.delete_save(_selected_slot)
 	refresh_slot_labels()
 	_update_action_buttons()
+	_select_class(_selected_class_id)
 
 
 func _open_name_prompt() -> void:
 	_player_name_input.text = ""
+	_select_class("brawler")
 	_name_prompt_overlay.visible = true
 	_player_name_input.grab_focus()
+
+
+func _select_class(class_id: String) -> void:
+	_selected_class_id = class_id
+	_brawler_button.button_pressed = class_id == "brawler"
+	_medic_button.button_pressed = class_id == "medic"
+	_scavenger_button.button_pressed = class_id == "scavenger"
+	_namra_button.button_pressed = class_id == "namra"
+	var cfg: Dictionary = SaveManager.CLASSES.get(class_id, {})
+	_class_perk_label.text = "%s — HP %d | DMG %d | STAM %d\n%s" % [
+		String(cfg.get("display_name", class_id.capitalize())),
+		int(cfg.get("base_hp", 100)),
+		int(cfg.get("base_damage", 9)),
+		int(cfg.get("base_stamina", 90)),
+		String(cfg.get("perk", "")),
+	]
 
 
 func _close_name_prompt() -> void:
@@ -172,5 +208,6 @@ func _confirm_new_game() -> void:
 	var name_text := _player_name_input.text.strip_edges()
 	_name_prompt_overlay.visible = false
 	SaveManager.new_game(name_text)
+	SaveManager.set_class_id(_selected_class_id)
 	SaveManager.save_slot(_selected_slot)
 	GameManager.change_scene(SaveManager.get_saved_scene())

@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Platforming Game Prototype"
+config/name="All of Us Are Dead - School Escape"
 run/main_scene="res://UIScenesAndScript/MainMenu/MainMenu.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
 config/icon="res://icon.svg"
@@ -31,16 +31,6 @@ window/stretch/aspect="expand"
 [gui]
 
 theme/custom="res://UIScenesAndScript/Shared/ui_theme.tres"
-
-[physics]
-
-3d/physics_engine="Jolt Physics"
-
-[rendering]
-
-textures/canvas_textures/default_texture_filter=0
-rendering_device/driver.windows="d3d12"
-renderer/rendering_method="mobile"
 
 [input]
 
@@ -75,3 +65,13 @@ jump={
 2d_physics/layer_2="Player"
 2d_physics/layer_3="Enemies"
 2d_physics/layer_4="Pickups"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+rendering_device/driver.windows="d3d12"
+renderer/rendering_method="mobile"

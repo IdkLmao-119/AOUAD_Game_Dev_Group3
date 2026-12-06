@@ -15,36 +15,194 @@ mouse_filter = 2
 theme = ExtResource("1_theme")
 script = ExtResource("2_script")
 
+[node name="AdrenalineVignette" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
 [node name="TopBar" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 64.0
+offset_bottom = 90.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 14
+theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_bottom = 6
 
 [node name="HBox" type="HBoxContainer" parent="TopBar"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="StatsPanel" type="PanelContainer" parent="TopBar/HBox"]
+[node name="LeftVBox" type="VBoxContainer" parent="TopBar/HBox"]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
 
-[node name="StatsMargin" type="MarginContainer" parent="TopBar/HBox/StatsPanel"]
+[node name="StatsPanel" type="PanelContainer" parent="TopBar/HBox/LeftVBox"]
 layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 6
+mouse_filter = 2
 
-[node name="StatusLabel" type="Label" parent="TopBar/HBox/StatsPanel/StatsMargin"]
+[node name="StatsMargin" type="MarginContainer" parent="TopBar/HBox/LeftVBox/StatsPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 5
+
+[node name="StatsVBox" type="VBoxContainer" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="StatusLabel" type="Label" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "HP: 3/3  •  Power-Up: None"
+theme_override_font_sizes/font_size = 15
+text = "Lv.1 Brawler  •  HP: 3/3  •  Hints: 5/5  •  None"
+
+[node name="BarsRow" type="HBoxContainer" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HpBar" type="ProgressBar" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="HpText" type="Label" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow/HpBar"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 11
+text = "HP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StaminaBar" type="ProgressBar" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="StaminaText" type="Label" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow/StaminaBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 11
+text = "STAM"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="XpBar" type="ProgressBar" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+max_value = 100.0
+value = 0.0
+show_percentage = false
+
+[node name="XpText" type="Label" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow/XpBar"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 11
+text = "XP 0%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InfectionBar" type="ProgressBar" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(88, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+max_value = 100.0
+value = 0.0
+show_percentage = false
+
+[node name="InfectionText" type="Label" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow/InfectionBar"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 11
+text = "INF 0%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BuffsRow" type="HBoxContainer" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="SpdLabel" type="Label" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow/BuffsRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "SPD"
+
+[node name="DefLabel" type="Label" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow/BuffsRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0.90, 0.56, 1)
+theme_override_font_sizes/font_size = 12
+text = "DEF"
+
+[node name="DmgLabel" type="Label" parent="TopBar/HBox/LeftVBox/StatsPanel/StatsMargin/StatsVBox/BarsRow/BuffsRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.45, 0.36, 1)
+theme_override_font_sizes/font_size = 12
+text = "DMG"
+
+[node name="ObjectiveLabel" type="Label" parent="TopBar/HBox/LeftVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
 
 [node name="Spacer" type="Control" parent="TopBar/HBox"]
 layout_mode = 2
@@ -55,7 +213,73 @@ mouse_filter = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 40)
 layout_mode = 2
+focus_mode = 0
 text = "Pause / Options"
+
+[node name="BottomHUD" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -96.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="BottomVBox" type="VBoxContainer" parent="BottomHUD"]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="BossBarContainer" type="CenterContainer" parent="BottomHUD/BottomVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BossPanel" type="PanelContainer" parent="BottomHUD/BottomVBox/BossBarContainer"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BossVBox" type="VBoxContainer" parent="BottomHUD/BottomVBox/BossBarContainer/BossPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="BossTitleLabel" type="Label" parent="BottomHUD/BottomVBox/BossBarContainer/BossPanel/BossVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.72, 0.68, 1)
+theme_override_font_sizes/font_size = 14
+text = "Boss"
+horizontal_alignment = 1
+
+[node name="BossHpBar" type="ProgressBar" parent="BottomHUD/BottomVBox/BossBarContainer/BossPanel/BossVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(416, 16)
+layout_mode = 2
+mouse_filter = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="ControlsStrip" type="PanelContainer" parent="BottomHUD/BottomVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+
+[node name="ControlsLabel" type="Label" parent="BottomHUD/BottomVBox/ControlsStrip"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 0.92)
+theme_override_font_sizes/font_size = 12
+text = "[A/D] Move • [Space] Jump • [J/Z] Attack • [Shift] Dodge • [L] Parry • [E] Interact • [H] Hint • [Esc] Pause"
+horizontal_alignment = 1
 
 [node name="Overlays" type="CanvasLayer" parent="."]
 layer = 50

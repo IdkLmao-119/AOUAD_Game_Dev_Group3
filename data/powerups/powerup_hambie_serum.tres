@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PowerUpData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_class_templates/powerup_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "powerup_hambie_serum"
+display_name = "Hambie Serum"
+description = "+50% damage for 25s, +20% infection."
+tint_color = Color(0.72, 0.2, 0.95, 1)
+second_jump_scale = 1.0
+is_consumable = true
+attack_damage_mult = 1.5
+buff_duration = 25.0
+infection_gain = 20

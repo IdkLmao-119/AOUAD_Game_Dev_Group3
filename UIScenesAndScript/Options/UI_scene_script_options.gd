@@ -14,10 +14,12 @@ signal close_requested
 		if is_node_ready():
 			_apply_button_visibility()
 
+@onready var _title_label: Label = %TitleLabel
 @onready var _music_slider: HSlider = %MusicSlider
 @onready var _sfx_slider: HSlider = %SfxSlider
 @onready var _difficulty_button: Button = %DifficultyButton
 @onready var _save_button: Button = %SaveButton
+@onready var _restart_button: Button = %RestartButton
 @onready var _back_button: Button = %BackButton
 @onready var _menu_button: Button = %MenuButton
 @onready var _save_slot_menu: Control = %SaveSlotMenu
@@ -27,13 +29,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 	_music_slider.value_changed.connect(_on_music_slider_changed)
-	_music_slider.drag_ended.connect(_on_slider_drag_ended)
+	_music_slider.drag_ended.connect(_on_slider_drag_ended.bind(false))
 
 	_sfx_slider.value_changed.connect(_on_sfx_slider_changed)
-	_sfx_slider.drag_ended.connect(_on_slider_drag_ended)
+	_sfx_slider.drag_ended.connect(_on_slider_drag_ended.bind(true))
 
 	_difficulty_button.pressed.connect(_on_difficulty_button_pressed)
 	_save_button.pressed.connect(_on_save_button_pressed)
+	_restart_button.pressed.connect(_on_restart_button_pressed)
 	_back_button.pressed.connect(close)
 	_menu_button.pressed.connect(_on_menu_button_pressed)
 	_save_slot_menu.add_to_group(&"pause_submodal")
@@ -71,6 +74,9 @@ func _on_visibility_changed() -> void:
 func _apply_button_visibility() -> void:
 	_save_button.visible = show_save_button
 	_menu_button.visible = show_main_menu_button
+	_restart_button.visible = show_main_menu_button
+	_title_label.text = "Paused" if show_main_menu_button else "Options"
+	_back_button.text = "Resume" if show_main_menu_button else "Back"
 
 
 func _sync_values() -> void:
@@ -88,8 +94,10 @@ func _on_sfx_slider_changed(value: float) -> void:
 	GameManager.set_bus_volume("SFX", value)
 
 
-func _on_slider_drag_ended(_value_changed: bool) -> void:
+func _on_slider_drag_ended(_value_changed: bool, is_sfx: bool = false) -> void:
 	_save_settings()
+	if is_sfx:
+		SFXManager.play("ui_click")
 
 
 func _on_difficulty_button_pressed() -> void:
@@ -113,6 +121,14 @@ func _on_menu_button_pressed() -> void:
 	_save_settings()
 	visible = false
 	GameManager.change_scene("main_menu")
+
+
+func _on_restart_button_pressed() -> void:
+	_save_settings()
+	visible = false
+	GameManager.set_paused(false)
+	GameManager.forget(GameManager.current_scene_id)
+	GameManager.reload_current_scene()
 
 
 func _save_settings() -> void:
