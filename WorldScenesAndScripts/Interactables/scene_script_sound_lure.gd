@@ -43,7 +43,9 @@ func _draw() -> void:
 
 
 func activate_lure() -> void:
-	GameManager.set_sound_lure(global_position, lure_duration)
+	var dur: float = lure_duration + (3.0 if SaveManager.has_skill("skill_noise_lure") else 0.0)
+	GameManager.set_sound_lure(global_position, dur)
+	SaveManager.add_unlock_flag("used_sound_lure")
 	SFXManager.play("lure")
 	GameManager.spawn_burst(get_parent(), global_position, Color(0.35, 0.88, 1.0), 10, 52.0)
 	var hud := get_tree().get_first_node_in_group("game_hud")

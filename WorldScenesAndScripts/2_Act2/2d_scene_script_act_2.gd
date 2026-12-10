@@ -94,7 +94,7 @@ func _on_unlock_flag_added(_flag: String) -> void:
 
 func _on_hint_requested() -> void:
 	if SaveManager.use_hint():
-		$CanvasLayer/GameHUD.show_toast("Park Sun-hwa's Hint: The rooftop keypad code is 429.")
+		$CanvasLayer/GameHUD.show_toast("Lee Byeong-chan's Recording: The rooftop keypad code is 429.")
 	else:
 		$CanvasLayer/GameHUD.show_toast("No hints remaining!")
 
@@ -102,6 +102,12 @@ func _on_hint_requested() -> void:
 func _on_park_sun_hwa_entered(body: Node) -> void:
 	if unlocked or not body.is_in_group("player"):
 		return
+	var first_meet := SaveManager.add_unlock_flag("met_park_sunhwa")
+	if first_meet and DisplayServer.get_name() != "headless":
+		var stm := get_node_or_null("/root/StoryManager")
+		if stm != null and stm.has_method("has_cutscene") and bool(stm.call("has_cutscene", "ch8_combination")):
+			if not bool(stm.call("has_seen", "ch8_combination")) and not bool(stm.call("is_playing")):
+				stm.call("play", "ch8_combination")
 	var digits := _discovered_digits()
 	var hint_str := "-".join(digits)
 	if "?" in digits:
@@ -153,7 +159,7 @@ func submit_keypad_code(code: String) -> bool:
 		SFXManager.play("goal")
 		SaveManager.add_unlock_flag("cleared_act_2")
 		SaveManager.save_game()
-		$CanvasLayer/GameHUD.show_toast("Rooftop unlocked! Reaching the helipad...")
+		$CanvasLayer/GameHUD.show_toast("Rooftop unlocked! Gwi-nam just smashed through the stairwell door behind you!")
 		if get_tree().current_scene != null:
 			GameManager.change_scene("act_3")
 		return true

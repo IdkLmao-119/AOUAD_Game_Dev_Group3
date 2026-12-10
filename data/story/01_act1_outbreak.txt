@@ -1,0 +1,58 @@
+# ============================================================
+# Act I: Outbreak (Chapters 1-3)
+# ============================================================
+
+=== ch1_lunch_break | scene: act_1
+!shake 6 0.35
+@onjo
+Wait—did you hear that scream by the counter?!
+Students are biting each other!
+
+@cheongsan
+{player}, grab a tray or a chair!
+Stomping only stuns them — watch for their red [!] lunge, then Dodge [Shift] or Parry [L]!
+
+!tutorial Ch.1: Help trapped student under table [E], barricade east doors, and escape!
+!objective Ch.1 Lunch Break: Grab a weapon, barricade doors & escape
+
+
+=== ch2_locked_in | scene: ch_2 | requires: ch1_lunch_break
+@onjo
+We made it to the 2nd floor, but there's no signal and no adults anywhere.
+
+@suhyeok
+Nam-ra and I blocked the west hall. We need supplies before night falls.
+
+@namra
+Search Classroom 2-5, 2-4, and the Faculty Room [E].
+Keep an ear out for Yoon Gwi-nam near the East Stairwell.
+!objective Ch.2 Locked In: Search 3 classrooms & clear the hallway
+
+
+=== ch3_shakedown
+@gwinam
+Look who survived lunch. Hand over your bags if you want to reach the stairs.
+
+@cheongsan
+Quick, {player} — hide what we can before he grabs everything!
+
+* Hide the first aid kits -> hide_meds
+* Hide the spare weapons -> hide_weapons
+
+:: hide_meds
+!flag hid_meds seen_gwinam_shakedown
+@onjo
+Good call — I tucked the bandages away.
+-> done
+
+:: hide_weapons
+!flag hid_weapons seen_gwinam_shakedown
+@suhyeok
+Smart — kept our extra blades hidden.
+-> done
+
+:: done
+@gwinam
+Think you're tough? Find the stairwell key in the Faculty Room if you dare!
+!objective Ch.3 The Bully: Get the Stairwell Key & defeat Yoon Gwi-nam
+!end

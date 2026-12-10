@@ -2,6 +2,8 @@ extends CharacterBody2D
 
 signal died(enemy_id: String)
 
+enum AttackState { IDLE, WINDUP, LUNGE, RECOVER }
+
 const GRAVITY := 1200.0
 
 @export var enemy_id: String = "enemy_patrol"
@@ -20,6 +22,11 @@ var stagger_timer: float = 0.0
 var base_color: Color = Color(0.95, 0.25, 0.25, 1.0)
 var _hit_flash: float = 0.0
 var _walk_phase: float = 0.0
+var _attack_state: AttackState = AttackState.IDLE
+var _attack_timer: float = 0.0
+var _attack_cooldown: float = 0.0
+var _poise_timer: float = 0.0
+var _vulnerable_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -43,6 +50,25 @@ func _ready() -> void:
 	queue_redraw()
 
 
+func is_telegraphing_or_lunging() -> bool:
+	return _attack_state == AttackState.WINDUP or _attack_state == AttackState.LUNGE
+
+
+func apply_stun(duration: float, guard_break: bool = false) -> void:
+	_attack_state = AttackState.IDLE
+	_attack_timer = 0.0
+	_poise_timer = 0.0
+	stagger_timer = maxf(stagger_timer, duration)
+	_hit_flash = 0.85
+	var parent := get_parent()
+	if guard_break:
+		_vulnerable_timer = maxf(_vulnerable_timer, duration)
+		GameManager.spawn_floating_text(parent, global_position + Vector2(0.0, -14.0), "PARRY STUN!", Color(1.0, 0.88, 0.25), 15)
+	else:
+		GameManager.spawn_floating_text(parent, global_position + Vector2(0.0, -14.0), "STUNNED!", Color(0.95, 0.85, 0.35), 14)
+	queue_redraw()
+
+
 func _physics_process(delta: float) -> void:
 	if GameManager.is_changing_scene:
 		return
@@ -51,6 +77,12 @@ func _physics_process(delta: float) -> void:
 		_hit_flash = maxf(0.0, _hit_flash - delta * 7.0)
 	if stagger_timer > 0.0:
 		stagger_timer = maxf(0.0, stagger_timer - delta)
+	if _attack_cooldown > 0.0:
+		_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	if _poise_timer > 0.0:
+		_poise_timer = maxf(0.0, _poise_timer - delta)
+	if _vulnerable_timer > 0.0:
+		_vulnerable_timer = maxf(0.0, _vulnerable_timer - delta)
 
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
@@ -59,6 +91,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 		move_and_slide()
 		queue_redraw()
+		return
+
+	if _attack_state != AttackState.IDLE:
+		_process_attack_state(delta)
 		return
 
 	var speed: float = move_speed
@@ -77,10 +113,21 @@ func _physics_process(delta: float) -> void:
 		if player != null:
 			var dx: float = player.global_position.x - global_position.x
 			var dy: float = player.global_position.y - global_position.y
-			if absf(dx) <= aggro_range and absf(dy) < 90.0:
+			var effective_aggro := aggro_range
+			if SaveManager.has_skill("skill_silent_step") and player is CharacterBody2D and absf((player as CharacterBody2D).velocity.x) < 160.0:
+				effective_aggro *= 0.65
+			if absf(dx) <= effective_aggro and absf(dy) < 90.0:
 				is_chasing = true
 				direction = signf(dx) if absf(dx) > 4.0 else direction
 				speed = chase_speed
+				if absf(dx) <= 115.0 and absf(dy) < 55.0 and _attack_cooldown <= 0.0 and is_on_floor():
+					var is_elite := enemy_id == "enemy_hambie" or enemy_id.begins_with("enemy_gwinam")
+					_attack_state = AttackState.WINDUP
+					_attack_timer = 0.30 if is_elite else 0.38
+					velocity.x = 0.0
+					move_and_slide()
+					queue_redraw()
+					return
 
 	$LedgeCheck.target_position.x = 14.0 * direction
 	$LedgeCheck.force_raycast_update()
@@ -100,6 +147,34 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+func _process_attack_state(delta: float) -> void:
+	_attack_timer = maxf(0.0, _attack_timer - delta)
+	match _attack_state:
+		AttackState.WINDUP:
+			velocity.x = 0.0
+			if _attack_timer <= 0.0:
+				_attack_state = AttackState.LUNGE
+				_attack_timer = 0.26
+		AttackState.LUNGE:
+			$LedgeCheck.target_position.x = 14.0 * direction
+			$LedgeCheck.force_raycast_update()
+			if is_on_floor() and not $LedgeCheck.is_colliding():
+				velocity.x = 0.0
+			else:
+				velocity.x = direction * chase_speed * 1.85
+			if _attack_timer <= 0.0:
+				var is_elite := enemy_id == "enemy_hambie" or enemy_id.begins_with("enemy_gwinam")
+				_attack_state = AttackState.RECOVER
+				_attack_timer = 0.42
+				_attack_cooldown = 1.0 if is_elite else 1.4
+		AttackState.RECOVER:
+			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+			if _attack_timer <= 0.0:
+				_attack_state = AttackState.IDLE
+	move_and_slide()
+	queue_redraw()
+
+
 func _draw() -> void:
 	var f: float = direction
 	var is_gwinam := enemy_id.begins_with("enemy_gwinam")
@@ -112,17 +187,23 @@ func _draw() -> void:
 		body_col = body_col.lerp(Color.WHITE, _hit_flash * 0.85)
 		coat_col = coat_col.lerp(Color.WHITE, _hit_flash * 0.85)
 
+	# Lunge streak / windup crouch offset
+	var crouch_y: float = 3.0 if _attack_state == AttackState.WINDUP else 0.0
+	if _attack_state == AttackState.LUNGE:
+		draw_line(Vector2(-f * 10.0, -4.0), Vector2(-f * 26.0, -4.0), Color(1.0, 0.25, 0.25, 0.7), 3.0)
+		draw_line(Vector2(-f * 8.0, 4.0), Vector2(-f * 22.0, 4.0), Color(1.0, 0.25, 0.25, 0.55), 2.5)
+
 	# Shambling legs
-	draw_line(Vector2(-4.0, 5.0), Vector2(-5.0 - stride, 13.0), body_col, 3.0)
-	draw_line(Vector2(4.0, 5.0), Vector2(5.0 + stride, 13.0), body_col, 3.0)
+	draw_line(Vector2(-4.0, 5.0 + crouch_y), Vector2(-5.0 - stride, 13.0), body_col, 3.0)
+	draw_line(Vector2(4.0, 5.0 + crouch_y), Vector2(5.0 + stride, 13.0), body_col, 3.0)
 
 	# Tattered uniform / bully jacket torso
-	draw_rect(Rect2(-8.0, -7.0, 16.0, 13.0), coat_col)
-	draw_rect(Rect2(-8.0, -7.0, 16.0, 13.0), Color(0.1, 0.1, 0.12), false, 1.2)
+	draw_rect(Rect2(-8.0, -7.0 + crouch_y, 16.0, 13.0 - crouch_y * 0.5), coat_col)
+	draw_rect(Rect2(-8.0, -7.0 + crouch_y, 16.0, 13.0 - crouch_y * 0.5), Color(0.1, 0.1, 0.12), false, 1.2)
 
 	# Lurching claws reaching toward direction
-	draw_line(Vector2(f * 5.0, -4.0), Vector2(f * 13.0, -2.0 + stride * 0.3), body_col.lightened(0.2), 2.5)
-	draw_line(Vector2(f * 5.0, 0.0), Vector2(f * 12.0, 3.0 - stride * 0.3), body_col.lightened(0.2), 2.5)
+	draw_line(Vector2(f * 5.0, -4.0 + crouch_y), Vector2(f * 13.0, -2.0 + stride * 0.3 + crouch_y), body_col.lightened(0.2), 2.5)
+	draw_line(Vector2(f * 5.0, 0.0 + crouch_y), Vector2(f * 12.0, 3.0 - stride * 0.3 + crouch_y), body_col.lightened(0.2), 2.5)
 
 	# Head + glowing eyes
 	var skin_col := Color(0.62, 0.72, 0.58) if not is_gwinam else Color(0.84, 0.68, 0.60)
@@ -130,16 +211,25 @@ func _draw() -> void:
 		skin_col = Color(0.75, 0.54, 0.62)
 	if _hit_flash > 0.0:
 		skin_col = skin_col.lerp(Color.WHITE, _hit_flash * 0.85)
-	draw_circle(Vector2(f * 1.5, -12.0), 6.5, skin_col)
-	draw_rect(Rect2(-5.5 + f * 1.5, -18.5, 11.0, 4.0), Color(0.12, 0.10, 0.12))
+	draw_circle(Vector2(f * 1.5, -12.0 + crouch_y), 6.5, skin_col)
+	draw_rect(Rect2(-5.5 + f * 1.5, -18.5 + crouch_y, 11.0, 4.0), Color(0.12, 0.10, 0.12))
 
 	var eye_col := Color(1.0, 0.9, 0.25)
-	if is_hambie or is_gwinam:
+	if is_hambie or is_gwinam or _attack_state == AttackState.WINDUP or _attack_state == AttackState.LUNGE:
 		eye_col = Color(1.0, 0.18, 0.28)
-	draw_circle(Vector2(f * 4.0, -12.0), 1.8, eye_col)
+	draw_circle(Vector2(f * 4.0, -12.0 + crouch_y), 1.8, eye_col)
 	if is_gwinam:
-		# Facial scar across eye
-		draw_line(Vector2(f * 1.5, -15.0), Vector2(f * 6.0, -9.0), Color(0.75, 0.12, 0.18), 1.5)
+		draw_line(Vector2(f * 1.5, -15.0 + crouch_y), Vector2(f * 6.0, -9.0 + crouch_y), Color(0.75, 0.12, 0.18), 1.5)
+
+	# Stun or lunge telegraph overhead indicators
+	if stagger_timer > 0.0:
+		var stun_col := Color(1.0, 0.88, 0.25) if _vulnerable_timer > 0.0 else Color(0.95, 0.85, 0.45)
+		draw_string(ThemeDB.fallback_font, Vector2(-22.0, -32.0), "STUN", HORIZONTAL_ALIGNMENT_CENTER, 44, 10, stun_col)
+	elif _attack_state == AttackState.WINDUP:
+		draw_string(ThemeDB.fallback_font, Vector2(-12.0, -32.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 24, 15, Color(1.0, 0.22, 0.22))
+		draw_line(Vector2(f * 8.0, -12.0), Vector2(f * 22.0, -12.0), Color(1.0, 0.30, 0.25, 0.9), 2.5)
+		draw_line(Vector2(f * 17.0, -16.0), Vector2(f * 22.0, -12.0), Color(1.0, 0.30, 0.25, 0.9), 2.0)
+		draw_line(Vector2(f * 17.0, -8.0), Vector2(f * 22.0, -12.0), Color(1.0, 0.30, 0.25, 0.9), 2.0)
 
 	# Overhead HP bar or IMMORTAL tag
 	if unkillable:
@@ -152,27 +242,45 @@ func _draw() -> void:
 
 func take_hit(dmg: int, attacker_x: float, knockback_force: float = 220.0) -> void:
 	var kb_dir: float = 1.0 if global_position.x >= attacker_x else -1.0
-	velocity.x = kb_dir * knockback_force
-	velocity.y = -140.0
+	var eff_dmg: int = int(round(float(dmg) * 1.5)) if _vulnerable_timer > 0.0 else dmg
+	var eff_kb: float = knockback_force
+
+	if is_telegraphing_or_lunging():
+		# Super-armor during windup/lunge: half damage, minimal knockback, no stagger.
+		eff_dmg = maxi(1, int(round(float(eff_dmg) * 0.5)))
+		eff_kb *= 0.25
+	elif _poise_timer <= 0.0:
+		stagger_timer = maxf(stagger_timer, 0.16)
+		_poise_timer = 1.1
+		velocity.y = -140.0
+	else:
+		eff_kb *= 0.5
+
+	velocity.x = kb_dir * eff_kb
 	_hit_flash = 1.0
 	SFXManager.play("hurt")
 	var parent := get_parent()
 	GameManager.spawn_burst(parent, global_position, base_color, 7, 36.0)
-	if dmg >= 18:
+	if eff_dmg >= 18:
 		GameManager.hit_stop(0.03)
 	if unkillable:
-		stagger_timer = 0.25
+		stagger_timer = maxf(stagger_timer, 0.25)
 		GameManager.spawn_floating_text(parent, global_position, "STAGGER!", Color(1.0, 0.45, 0.45), 14)
 		queue_redraw()
 		return
-	stagger_timer = 0.12
-	hp -= dmg
-	GameManager.spawn_floating_text(parent, global_position, "-%d" % dmg, Color(1.0, 0.95, 0.85), 15)
+	hp -= eff_dmg
+	var txt_col := Color(1.0, 0.88, 0.25) if _vulnerable_timer > 0.0 else Color(1.0, 0.95, 0.85)
+	GameManager.spawn_floating_text(parent, global_position, "-%d" % eff_dmg, txt_col, 15)
 	queue_redraw()
 	if hp <= 0:
 		GameManager.spawn_floating_text(parent, global_position + Vector2(0.0, -14.0), "+%d XP" % xp_reward, Color(1.0, 0.88, 0.4), 16)
 		GameManager.spawn_burst(parent, global_position, base_color, 12, 50.0)
 		SaveManager.add_xp(xp_reward)
+		var scrap_gain := 3 if (enemy_id.contains("hambie") or enemy_id.contains("gwinam")) else 1
+		SaveManager.add_scrap(scrap_gain)
+		var qm := get_node_or_null("/root/QuestManager")
+		if qm != null and qm.has_method("report_enemy_killed"):
+			qm.report_enemy_killed(enemy_id, GameManager.current_scene_id)
 		died.emit(enemy_id)
 		queue_free()
 
@@ -183,10 +291,12 @@ func _on_hitbox_body_entered(body: Node) -> void:
 	if body.global_position.y < global_position.y - 8.0 and body.velocity.y >= 0.0:
 		body.bounce(stomp_bounce_velocity)
 		SFXManager.play("stomp")
-		if not unkillable:
-			take_hit(30, body.global_position.x, 120.0)
+		if stagger_timer <= 0.0:
+			apply_stun(0.75, false)
 	else:
 		var dmg: int = contact_damage
+		if _attack_state == AttackState.LUNGE:
+			dmg = int(round(float(dmg) * 1.5))
 		if SaveManager.get_difficulty() == "hard":
 			dmg = int(round(float(dmg) * 1.25))
 		body.take_damage(dmg, global_position.x)

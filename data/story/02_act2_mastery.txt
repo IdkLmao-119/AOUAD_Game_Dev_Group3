@@ -1,0 +1,35 @@
+# ============================================================
+# Act II: Mastery (Chapters 4-6)
+# ============================================================
+
+=== ch4_first_aid | scene: ch_4 | requires: ch2_locked_in
+@onjo
+One of our classmates is bleeding badly — we have to reach the Infirmary!
+
+@cheongsan
+Every med kit we use now is one fewer for the rooftop.
+Watch the supply closet too, and check Lee Byeong-chan's Science Lab down the hall.
+!objective Ch.4 First Aid: Enter Infirmary [E] & treat the injured student
+
+
+=== ch5_recordings
+!box parchment
+@byeongchan
+"The Jonas virus rewires fear into relentless aggression.
+They cannot be reasoned with—only lured by loud sound."
+!box normal
+
+@cheongsan
+Look at the hallway window—Gwi-nam is back, and he's infected!
+Grab the speaker parts, restore the Broadcast Room, and draw the horde away!
+!objective Ch.6 Turn Up the Volume: Gather Speaker, Cable & Battery
+
+
+=== ch6_volume
+!sfx lure
+@suhyeok
+The Broadcast Room music is blasting! Every zombie in the corridor is pulling toward it!
+
+@namra
+That's our opening — sprint east to the 3rd Floor stairwell before they turn around!
+!objective Cross the emptied corridor to the 3F Stairwell ->

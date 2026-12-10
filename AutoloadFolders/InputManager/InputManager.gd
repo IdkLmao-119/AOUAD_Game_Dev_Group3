@@ -67,6 +67,22 @@ func is_parry_just_pressed() -> bool:
 	return is_gameplay_enabled() and Input.is_action_just_pressed("parry")
 
 
+func is_quest_log_just_pressed() -> bool:
+	return is_gameplay_enabled() and Input.is_action_just_pressed("quest_log")
+
+
+func is_use_medkit_just_pressed() -> bool:
+	return is_gameplay_enabled() and Input.is_action_just_pressed("use_medkit")
+
+
+func is_throw_lure_just_pressed() -> bool:
+	return is_gameplay_enabled() and Input.is_action_just_pressed("throw_lure")
+
+
+func is_heavy_attack_just_pressed() -> bool:
+	return is_gameplay_enabled() and Input.is_action_just_pressed("heavy_attack")
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if context != InputContext.GAMEPLAY:
 		return
@@ -85,6 +101,11 @@ func _register_default_actions() -> void:
 		"interact": [KEY_E, KEY_F],
 		"mentor_hint": [KEY_H],
 		"parry": [KEY_L, KEY_X],
+		"quest_log": [KEY_Q, KEY_TAB],
+		"use_medkit": [KEY_1],
+		"throw_lure": [KEY_2],
+		"heavy_attack": [KEY_U, KEY_V],
+		"area_map": [KEY_M],
 	}
 	for action_name in actions:
 		if InputMap.has_action(action_name):

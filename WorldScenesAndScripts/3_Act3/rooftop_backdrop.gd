@@ -13,7 +13,7 @@ func _ready() -> void:
 
 	# Two skyline depth layers with deterministic lit windows
 	var x := -140.0
-	while x < 1560.0:
+	while x < 3900.0:
 		var w := rng.randf_range(58.0, 118.0)
 		var h := rng.randf_range(160.0, 340.0)
 		var windows: Array[Dictionary] = []
@@ -34,9 +34,9 @@ func _ready() -> void:
 		})
 		x += w - rng.randf_range(4.0, 14.0)
 
-	for _i in 36:
+	for _i in 48:
 		_embers.append({
-			"pos": Vector2(rng.randf_range(-80.0, 1480.0), rng.randf_range(-20.0, 610.0)),
+			"pos": Vector2(rng.randf_range(-80.0, 3680.0), rng.randf_range(-20.0, 610.0)),
 			"vx": rng.randf_range(-26.0, -8.0),
 			"vy": rng.randf_range(-38.0, -14.0),
 			"size": rng.randf_range(2.0, 4.5),
@@ -54,15 +54,15 @@ func _process(delta: float) -> void:
 		if pos.y < -30.0:
 			pos.y = 610.0
 		if pos.x < -100.0:
-			pos.x = 1500.0
+			pos.x = 3680.0
 		e["pos"] = pos
 	queue_redraw()
 
 
 func _draw() -> void:
 	# Deep night sky & distant city fire horizon glow
-	draw_rect(Rect2(-240.0, -320.0, 1960.0, 1060.0), Color(0.035, 0.045, 0.095, 1.0))
-	draw_rect(Rect2(-240.0, 360.0, 1960.0, 240.0), Color(0.16, 0.06, 0.08, 0.28))
+	draw_rect(Rect2(-240.0, -320.0, 4200.0, 1060.0), Color(0.035, 0.045, 0.095, 1.0))
+	draw_rect(Rect2(-240.0, 360.0, 4200.0, 240.0), Color(0.16, 0.06, 0.08, 0.28))
 
 	# Distant Hyosan skyline silhouettes + lit windows
 	for b in _buildings:
@@ -72,13 +72,17 @@ func _draw() -> void:
 			draw_rect(Rect2(rect.position + win["pos"], Vector2(7.0, 11.0)), win["color"])
 
 	# Rooftop parapet & chain-link fence
-	draw_rect(Rect2(-40.0, 584.0, 1480.0, 28.0), Color(0.18, 0.20, 0.25, 1.0))
+	draw_rect(Rect2(-40.0, 584.0, 3720.0, 28.0), Color(0.18, 0.20, 0.25, 1.0))
 	_draw_chain_link_fence()
 
-	# Water tower (left) & AC units (mid/right)
+	# Water towers & AC units
 	_draw_water_tower(Vector2(140.0, 590.0))
-	_draw_ac_unit(Vector2(420.0, 590.0))
-	_draw_ac_unit(Vector2(1020.0, 590.0))
+	_draw_water_tower(Vector2(2120.0, 590.0))
+	_draw_water_tower(Vector2(3320.0, 590.0))
+	_draw_ac_unit(Vector2(460.0, 590.0))
+	_draw_ac_unit(Vector2(1040.0, 590.0))
+	_draw_ac_unit(Vector2(1560.0, 590.0))
+	_draw_ac_unit(Vector2(1940.0, 590.0))
 
 	# Rescue helicopter descending with rescue_progress (0.0 -> 1.0)
 	_draw_helicopter()
@@ -93,11 +97,11 @@ func _draw() -> void:
 func _draw_chain_link_fence() -> void:
 	var fence_col := Color(0.30, 0.34, 0.40, 0.55)
 	var post_col := Color(0.24, 0.27, 0.33, 0.85)
-	draw_line(Vector2(0.0, 526.0), Vector2(1400.0, 526.0), post_col, 2.0)
-	draw_line(Vector2(0.0, 584.0), Vector2(1400.0, 584.0), post_col, 2.0)
-	for px in range(0, 1401, 80):
+	draw_line(Vector2(0.0, 526.0), Vector2(3600.0, 526.0), post_col, 2.0)
+	draw_line(Vector2(0.0, 584.0), Vector2(3600.0, 584.0), post_col, 2.0)
+	for px in range(0, 3601, 80):
 		draw_line(Vector2(px, 524.0), Vector2(px, 588.0), post_col, 3.0)
-	for mx in range(0, 1380, 20):
+	for mx in range(0, 3580, 20):
 		draw_line(Vector2(mx, 526.0), Vector2(mx + 20.0, 584.0), fence_col, 1.0)
 		draw_line(Vector2(mx + 20.0, 526.0), Vector2(mx, 584.0), fence_col, 1.0)
 
@@ -128,7 +132,7 @@ func _draw_ac_unit(base: Vector2) -> void:
 func _draw_helicopter() -> void:
 	var progress := clampf(rescue_progress, 0.0, 1.0)
 	var center := Vector2(
-		780.0 + sin(_time * 0.55) * 90.0,
+		1220.0 + sin(_time * 0.55) * 140.0,
 		lerpf(90.0, 290.0, progress) + sin(_time * 2.2) * 5.0
 	)
 

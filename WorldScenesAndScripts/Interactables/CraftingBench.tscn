@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://WorldScenesAndScripts/Interactables/scene_script_crafting_bench.gd" id="1_cb"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cb"]
+size = Vector2(56, 56)
+
+[node name="CraftingBench" type="Area2D"]
+process_mode = 3
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_cb")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_cb")

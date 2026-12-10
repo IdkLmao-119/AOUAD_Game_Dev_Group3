@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="StageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_class_templates/stage_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "stage_ch_6"
+display_name = "Ch.6 - Turn Up the Volume"
+scene_id = "ch_6"
+unlock_flag = "cleared_ch_5"

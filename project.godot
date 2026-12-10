@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="All of Us Are Dead - School Escape"
+config/name="All of Us Are Dead: School Escape"
 run/main_scene="res://UIScenesAndScript/MainMenu/MainMenu.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
 config/icon="res://icon.svg"
@@ -22,6 +22,8 @@ SaveManager="*res://AutoloadFolders/SaveManager/SaveManager.gd"
 InputManager="*res://AutoloadFolders/InputManager/InputManager.gd"
 SFXManager="*res://AutoloadFolders/SFXManager/SFXManager.gd"
 GameManager="*res://AutoloadFolders/GameManager/GameManager.gd"
+QuestManager="*res://AutoloadFolders/QuestManager/QuestManager.gd"
+StoryManager="*res://AutoloadFolders/StoryManager/StoryManager.gd"
 
 [display]
 

@@ -6,6 +6,12 @@ extends Control
 @onready var _quick_play_button: Button = %QuickPlayButton
 @onready var _act1_button: Button = %Act1Button
 @onready var _act2_button: Button = %Act2Button
+@onready var _ch3_button: Button = %Ch3Button
+@onready var _ch4_button: Button = %Ch4Button
+@onready var _ch5_button: Button = %Ch5Button
+@onready var _ch6_button: Button = %Ch6Button
+@onready var _ch7_button: Button = %Ch7Button
+@onready var _ch8_button: Button = %Ch8Button
 @onready var _act3_button: Button = %Act3Button
 @onready var _controls_button: Button = %ControlsButton
 @onready var _options_button: Button = %OptionsButton
@@ -22,7 +28,13 @@ func _ready() -> void:
 	_start_button.pressed.connect(_on_start_button_pressed)
 	_quick_play_button.pressed.connect(_on_quick_play_button_pressed)
 	_act1_button.pressed.connect(_start_stage.bind("act_1"))
-	_act2_button.pressed.connect(_start_stage.bind("act_2"))
+	_act2_button.pressed.connect(_start_stage.bind("ch_2"))
+	_ch3_button.pressed.connect(_start_stage.bind("ch_3"))
+	_ch4_button.pressed.connect(_start_stage.bind("ch_4"))
+	_ch5_button.pressed.connect(_start_stage.bind("ch_5"))
+	_ch6_button.pressed.connect(_start_stage.bind("ch_6"))
+	_ch7_button.pressed.connect(_start_stage.bind("ch_7"))
+	_ch8_button.pressed.connect(_start_stage.bind("ch_8"))
 	_act3_button.pressed.connect(_start_stage.bind("act_3"))
 	_controls_button.pressed.connect(_on_controls_pressed)
 	_close_controls_button.pressed.connect(_close_controls)

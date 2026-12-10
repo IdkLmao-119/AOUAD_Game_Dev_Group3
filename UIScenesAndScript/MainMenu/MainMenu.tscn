@@ -35,7 +35,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="MenuContent"]
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -83,21 +83,67 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Act 1"
+text = "Ch.1"
 
 [node name="Act2Button" type="Button" parent="MenuContent/VBox/StageSelectRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Act 2"
+text = "Ch.2"
 
-[node name="Act3Button" type="Button" parent="MenuContent/VBox/StageSelectRow"]
+[node name="Ch3Button" type="Button" parent="MenuContent/VBox/StageSelectRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Act 3"
+text = "Ch.3"
+
+[node name="Ch4Button" type="Button" parent="MenuContent/VBox/StageSelectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ch.4"
+
+[node name="Ch5Button" type="Button" parent="MenuContent/VBox/StageSelectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ch.5"
+
+[node name="StageSelectRow2" type="HBoxContainer" parent="MenuContent/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Ch6Button" type="Button" parent="MenuContent/VBox/StageSelectRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ch.6"
+
+[node name="Ch7Button" type="Button" parent="MenuContent/VBox/StageSelectRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ch.7"
+
+[node name="Ch8Button" type="Button" parent="MenuContent/VBox/StageSelectRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ch.8"
+
+[node name="Act3Button" type="Button" parent="MenuContent/VBox/StageSelectRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ch.9"
 
 [node name="ControlsButton" type="Button" parent="MenuContent/VBox"]
 unique_name_in_owner = true

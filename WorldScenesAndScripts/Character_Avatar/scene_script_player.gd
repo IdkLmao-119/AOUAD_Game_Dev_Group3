@@ -59,6 +59,9 @@ var _hud_tick_timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group("player")
+	var cp: Variant = GameManager.recall("checkpoint_" + GameManager.current_scene_id, null)
+	if cp is Vector2 and cp != Vector2.ZERO:
+		global_position = cp
 	last_safe_position = global_position
 	max_hp = SaveManager.get_max_hp()
 	hp = max_hp
@@ -106,7 +109,8 @@ func _physics_process(delta: float) -> void:
 	_update_camera(delta)
 	_tick_buffs(delta)
 	var prev_stamina := stamina
-	stamina = minf(max_stamina, stamina + 24.0 * delta)
+	var stam_regen := 36.0 if SaveManager.has_skill("skill_iron_lungs") else 24.0
+	stamina = minf(max_stamina, stamina + stam_regen * delta)
 	_tick_hud_throttle(delta, prev_stamina != stamina)
 
 	if GameManager.is_changing_scene or not InputManager.is_gameplay_enabled():
@@ -115,6 +119,12 @@ func _physics_process(delta: float) -> void:
 
 	if InputManager.is_hint_just_pressed():
 		hint_requested.emit()
+	if InputManager.is_use_medkit_just_pressed():
+		use_crafted_medkit()
+	if InputManager.is_throw_lure_just_pressed():
+		throw_crafted_lure()
+	if InputManager.is_heavy_attack_just_pressed() and attack_cooldown_timer <= 0.0:
+		attack_heavy()
 	if InputManager.is_attack_just_pressed() and attack_cooldown_timer <= 0.0:
 		attack_melee()
 	if InputManager.is_dodge_just_pressed() and dodge_timer <= 0.0:
@@ -248,7 +258,8 @@ func _squash(s: Vector2) -> void:
 
 
 func is_adrenaline_active() -> bool:
-	return hp > 0 and hp <= int(max_hp * 0.3)
+	var threshold := 0.40 if SaveManager.has_skill("skill_adrenaline") else 0.30
+	return hp > 0 and hp <= int(max_hp * threshold)
 
 
 func get_speed_mult() -> float:
@@ -258,7 +269,8 @@ func get_speed_mult() -> float:
 
 func get_attack_mult() -> float:
 	var base := attack_buff_mult if attack_buff_timer > 0.0 else 1.0
-	return base * (1.20 if is_adrenaline_active() else 1.0)
+	var adr_mult := 1.35 if SaveManager.has_skill("skill_adrenaline") else 1.20
+	return base * (adr_mult if is_adrenaline_active() else 1.0)
 
 
 func get_safe_return_position() -> Vector2:
@@ -282,15 +294,16 @@ func equip_weapon(new_weapon_id: String) -> bool:
 	weapon_cooldown = w.cooldown
 	weapon_durability = w.max_durability * 2 if SaveManager.get_class_id() == "brawler" else w.max_durability
 	weapon_max_durability = weapon_durability
+	SaveManager.add_unlock_flag("equipped_first_weapon")
 	_emit_stats()
 	return true
 
 
-func attack_melee() -> int:
+func attack_melee(dmg_mult: float = 1.0, kb_mult: float = 1.0, stun_dur: float = 0.0) -> int:
 	attack_cooldown_timer = weapon_cooldown
 	slash_timer = 0.14
 	SFXManager.play("swing")
-	var dmg: int = int(round((base_damage + weapon_damage) * get_attack_mult()))
+	var dmg: int = int(round((base_damage + weapon_damage) * get_attack_mult() * dmg_mult))
 	var hits: int = 0
 	var targets: Array[Node] = []
 	targets.append_array(get_tree().get_nodes_in_group("enemies"))
@@ -302,8 +315,10 @@ func attack_melee() -> int:
 		var dx: float = target.global_position.x - global_position.x
 		var dy: float = target.global_position.y - global_position.y
 		if dx * facing_dir >= -14.0 and dx * facing_dir <= weapon_range + 20.0 and absf(dy) <= 44.0:
+			if stun_dur > 0.0 and target.has_method("apply_stun"):
+				target.apply_stun(stun_dur, false)
 			if target.has_method("take_hit"):
-				target.take_hit(dmg, global_position.x, weapon_knockback)
+				target.take_hit(dmg, global_position.x, weapon_knockback * kb_mult)
 				hits += 1
 	if hits > 0:
 		shake_camera(2.5, 0.08)
@@ -325,15 +340,71 @@ func attack_melee() -> int:
 	return hits
 
 
-func dodge_roll() -> bool:
-	if stamina < 25.0:
+func attack_heavy() -> int:
+	if not SaveManager.has_skill("skill_heavy_swing"):
+		return attack_melee()
+	if stamina < 20.0:
+		return 0
+	stamina -= 20.0
+	var hits := attack_melee(1.65, 1.5, 1.2)
+	attack_cooldown_timer = maxf(weapon_cooldown * 1.4, 0.55)
+	_squash(Vector2(1.22, 0.84))
+	_emit_stats()
+	return hits
+
+
+func use_crafted_medkit() -> bool:
+	if hp >= max_hp or not SaveManager.consume_medkit():
 		return false
-	stamina -= 25.0
+	var base_heal := 55 if SaveManager.has_skill("skill_med_kit_plus") else 45
+	var heal: int = int(round(float(base_heal) * (1.35 if SaveManager.get_class_id() == "medic" else 1.0)))
+	hp = mini(max_hp, hp + heal)
+	SFXManager.play("pickup")
+	GameManager.spawn_floating_text(get_parent(), global_position + Vector2(0.0, -18.0), "+%d HP (KIT)" % heal, Color(0.35, 0.95, 0.55), 15)
+	_emit_stats()
+	return true
+
+
+func throw_crafted_lure() -> bool:
+	if not SaveManager.consume_lure():
+		return false
+	var dur: float = 7.5 if SaveManager.has_skill("skill_noise_lure") else 4.5
+	var lure_pos := global_position + Vector2(facing_dir * 64.0, 0.0)
+	GameManager.set_sound_lure(lure_pos, dur)
+	SaveManager.add_unlock_flag("used_sound_lure")
+	SFXManager.play("lure")
+	GameManager.spawn_burst(get_parent(), lure_pos, Color(0.35, 0.88, 1.0), 10, 48.0)
+	GameManager.spawn_floating_text(get_parent(), lure_pos + Vector2(0.0, -16.0), "LURE!", Color(1.0, 0.9, 0.35), 14)
+	_emit_stats()
+	return true
+
+
+func repair_weapon(bonus_uses: int = 10) -> bool:
+	if weapon_max_durability <= 0 or weapon_id.is_empty():
+		return false
+	weapon_durability = mini(weapon_max_durability + 4, maxi(weapon_durability, 0) + bonus_uses)
+	SFXManager.play("pickup")
+	_emit_stats()
+	return true
+
+
+func dodge_roll() -> bool:
+	var cost: float = 18.0 if SaveManager.has_skill("skill_iron_lungs") else 25.0
+	if stamina < cost:
+		return false
+	stamina -= cost
 	dodge_timer = 0.22
 	invuln_timer = maxf(invuln_timer, 0.26)
 	velocity.x = facing_dir * 430.0
 	SFXManager.play("dodge")
 	_squash(Vector2(1.18, 0.85))
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(node) and node is Node2D:
+			var enemy := node as Node2D
+			if global_position.distance_to(enemy.global_position) <= 130.0 and enemy.has_method("is_telegraphing_or_lunging") and enemy.is_telegraphing_or_lunging():
+				stamina = minf(max_stamina, stamina + 10.0)
+				GameManager.spawn_floating_text(get_parent(), global_position + Vector2(0.0, -18.0), "PERFECT DODGE!", Color(0.35, 0.92, 1.0), 15)
+				break
 	_emit_stats()
 	return true
 
@@ -342,8 +413,9 @@ func parry_stance() -> bool:
 	if stamina < 10.0 or parry_cooldown > 0.0:
 		return false
 	stamina -= 10.0
-	parry_timer = 0.28
-	parry_cooldown = 0.55
+	var mastered := SaveManager.has_skill("skill_parry")
+	parry_timer = 0.36 if mastered else 0.28
+	parry_cooldown = 0.42 if mastered else 0.55
 	_emit_hud_state()
 	return true
 
@@ -357,6 +429,8 @@ func apply_powerup(powerup_id: String) -> void:
 		return
 	if data.heal_amount > 0:
 		var heal: int = data.heal_amount * 2 if SaveManager.get_class_id() == "medic" else data.heal_amount
+		if SaveManager.has_skill("skill_med_kit_plus"):
+			heal = int(round(float(heal) * 1.5))
 		hp = mini(max_hp, hp + heal)
 	if data.speed_mult != 1.0:
 		speed_buff_mult = data.speed_mult
@@ -370,6 +444,8 @@ func apply_powerup(powerup_id: String) -> void:
 	if data.infection_gain > 0:
 		var gain: int = maxi(1, data.infection_gain / 2) if SaveManager.get_class_id() == "namra" else data.infection_gain
 		infection += gain
+		if powerup_id == "powerup_hambie_serum":
+			SaveManager.add_unlock_flag("used_hambie_serum")
 		if infection >= 100:
 			_die()
 			return
@@ -382,6 +458,7 @@ func take_damage(amount: int = 1, source_x: float = NAN) -> void:
 	if parry_timer > 0.0:
 		parry_timer = 0.0
 		invuln_timer = 0.35
+		stamina = minf(max_stamina, stamina + 15.0)
 		SFXManager.play("parry")
 		var parent := get_parent()
 		GameManager.spawn_floating_text(parent, global_position, "PARRIED!", Color(1.0, 0.88, 0.25), 18)
@@ -391,8 +468,15 @@ func take_damage(amount: int = 1, source_x: float = NAN) -> void:
 		for node in get_tree().get_nodes_in_group("enemies"):
 			if is_instance_valid(node) and node is Node2D:
 				var enemy := node as Node2D
-				if global_position.distance_to(enemy.global_position) <= 96.0 and enemy.has_method("take_hit"):
-					enemy.take_hit(15 + base_damage, global_position.x, 320.0)
+				if global_position.distance_to(enemy.global_position) <= 110.0:
+					if enemy.has_method("apply_stun"):
+						enemy.apply_stun(1.6, true)
+					if enemy.has_method("take_hit"):
+						var counter_dmg := (30 if SaveManager.has_skill("skill_parry") else 20) + base_damage * 2
+						enemy.take_hit(counter_dmg, global_position.x, 260.0)
+		var qm := get_node_or_null("/root/QuestManager")
+		if qm != null and qm.has_method("report_parry"):
+			qm.report_parry()
 		_emit_stats()
 		return
 	var dmg: int = amount

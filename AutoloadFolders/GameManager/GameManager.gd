@@ -1,6 +1,7 @@
 extends Node
 
 signal paused_changed(paused: bool)
+signal scene_changed(scene_id: String)
 
 const SCENES := {
 	"main_menu": {
@@ -20,6 +21,51 @@ const SCENES := {
 		"input": "gameplay",
 		"pausable": true,
 	},
+	"ch_2": {
+		"path": "res://WorldScenesAndScripts/Chapters/Ch2LockedIn.tscn",
+		"input": "gameplay",
+		"pausable": true,
+	},
+	"ch_3": {
+		"path": "res://WorldScenesAndScripts/Chapters/Ch3TheBully.tscn",
+		"input": "gameplay",
+		"pausable": true,
+	},
+	"ch_4": {
+		"path": "res://WorldScenesAndScripts/Chapters/Ch4FirstAid.tscn",
+		"input": "gameplay",
+		"pausable": true,
+	},
+	"ch_5": {
+		"path": "res://WorldScenesAndScripts/Chapters/Ch5Recordings.tscn",
+		"input": "gameplay",
+		"pausable": true,
+	},
+	"ch_6": {
+		"path": "res://WorldScenesAndScripts/Chapters/Ch6Volume.tscn",
+		"input": "gameplay",
+		"pausable": true,
+	},
+	"ch_7": {
+		"path": "res://WorldScenesAndScripts/Chapters/Ch7Hambie.tscn",
+		"input": "gameplay",
+		"pausable": true,
+	},
+	"ch_8": {
+		"path": "res://WorldScenesAndScripts/Chapters/Ch8Combination.tscn",
+		"input": "gameplay",
+		"pausable": true,
+	},
+	"act_2_hallways": {
+		"path": "res://WorldScenesAndScripts/2_Act2_Hallways/Act2Hallways.tscn",
+		"input": "gameplay",
+		"pausable": true,
+	},
+	"act_2_labs": {
+		"path": "res://WorldScenesAndScripts/2_Act2_Labs/Act2Labs.tscn",
+		"input": "gameplay",
+		"pausable": true,
+	},
 	"act_2": {
 		"path": "res://WorldScenesAndScripts/2_Act2/Act2.tscn",
 		"input": "gameplay",
@@ -33,11 +79,13 @@ const SCENES := {
 }
 
 const INPUT_CONTEXTS := {"none": 0, "menu": 1, "gameplay": 2}
+const AREA_ORDER: Array[String] = ["act_1", "ch_2", "ch_3", "ch_4", "ch_5", "ch_6", "ch_7", "ch_8", "act_3"]
 const FADE_TIME := 0.25
 const SILENT_DB := -60.0
 
 var current_scene_id: String = ""
 var _memory: Dictionary = {}
+var _pending_spawn_side: String = ""
 var is_changing_scene: bool = false
 
 var _overlay_layer: CanvasLayer
@@ -68,8 +116,10 @@ func change_scene(scene_id: String) -> void:
 	var err := get_tree().change_scene_to_file(cfg["path"])
 	if err == OK:
 		current_scene_id = scene_id
+		_mark_area_visited(scene_id)
 		_apply_scene_input(cfg.get("input", "none"))
 		_sync_scene_music(scene_id)
+		scene_changed.emit(scene_id)
 		var display := get_scene_display_name(scene_id)
 		if cfg.get("pausable", false) and not display.is_empty():
 			flash_scene_title(display)
@@ -112,13 +162,60 @@ func forget(key: String) -> void:
 
 
 func can_enter_scene(scene_id: String) -> bool:
-	var db := get_node_or_null("/root/GameDB")
 	var sm := get_node_or_null("/root/SaveManager")
+	if sm != null and sm.has_unlock_flag("visited_area_" + scene_id):
+		return true
+	var db := get_node_or_null("/root/GameDB")
 	if db != null and sm != null and db.has_method("get_stage_by_scene_id"):
 		var stage: StageData = db.get_stage_by_scene_id(scene_id)
 		if stage != null and not stage.unlock_flag.is_empty():
 			return sm.has_unlock_flag(stage.unlock_flag)
 	return true
+
+
+func travel_to_area(scene_id: String, spawn_side: String = "west") -> bool:
+	if not SCENES.has(scene_id) or is_changing_scene:
+		return false
+	_pending_spawn_side = spawn_side
+	if get_tree().current_scene != null:
+		change_scene(scene_id)
+	return true
+
+
+func set_pending_spawn_side(spawn_side: String) -> void:
+	_pending_spawn_side = spawn_side
+
+
+func consume_spawn_side() -> String:
+	var side := _pending_spawn_side
+	_pending_spawn_side = ""
+	return side
+
+
+func get_prev_area(scene_id: String) -> String:
+	var idx := AREA_ORDER.find(scene_id)
+	return AREA_ORDER[idx - 1] if idx > 0 else ""
+
+
+func get_next_area(scene_id: String) -> String:
+	var idx := AREA_ORDER.find(scene_id)
+	return AREA_ORDER[idx + 1] if idx >= 0 and idx + 1 < AREA_ORDER.size() else ""
+
+
+func get_unlocked_areas() -> Array[String]:
+	var out: Array[String] = []
+	for sid in AREA_ORDER:
+		if can_enter_scene(sid):
+			out.append(sid)
+	return out
+
+
+func _mark_area_visited(scene_id: String) -> void:
+	if not (scene_id in AREA_ORDER):
+		return
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm != null:
+		sm.add_unlock_flag("visited_area_" + scene_id)
 
 
 func set_sound_lure(pos: Vector2, duration: float = 6.0) -> void:
@@ -223,8 +320,10 @@ func _sync_initial_scene() -> void:
 	for sid in SCENES:
 		if SCENES[sid]["path"] == path:
 			current_scene_id = sid
+			_mark_area_visited(sid)
 			_apply_scene_input(SCENES[sid].get("input", "none"))
 			_sync_scene_music(sid)
+			scene_changed.emit(sid)
 			return
 
 
@@ -235,7 +334,7 @@ func _sync_scene_music(scene_id: String) -> void:
 	match scene_id:
 		"main_menu", "save_slots":
 			sfx.play_music("menu")
-		"act_1", "act_2":
+		"act_1", "ch_2", "ch_3", "ch_4", "ch_5", "ch_6", "ch_7", "ch_8", "act_2_hallways", "act_2_labs", "act_2":
 			sfx.play_music("tension")
 		"act_3":
 			sfx.play_music("boss")

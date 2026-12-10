@@ -1,0 +1,40 @@
+# ============================================================
+# Act III: Escape (Chapters 7-9)
+# ============================================================
+
+=== ch7_hambie | scene: ch_7 | requires: ch4_first_aid
+!shake 7 0.35
+@gwinam
+You can't kill me anymore, {player}!
+
+@namra
+He turned into a halfbie—attacks barely slow him down!
+Run east, use PA Speakers [E] to distract the horde, and find Ms. Park Sun-hwa!
+!objective Ch.7 Hambie: Outrun Gwi-nam & reach Ms. Park Sun-hwa
+
+
+=== ch8_combination | scene: ch_8 | requires: ch7_hambie
+@sunhwa
+Thank goodness you made it! The rooftop security door requires a 3-digit combination.
+Search this floor for clues—the first digit is 4, and Lee Byeong-chan's tape and Bell 9 hold the rest.
+!flag met_park_sunhwa
+!objective Ch.8 The Combination: Find 3 clues & unlock Rooftop Door
+
+
+=== ch9_last_signal | scene: act_3 | requires: ch8_combination
+@cheongsan
+Break the rooftop crates for spare weapons and medicine!
+
+@suhyeok
+Gwi-nam is stronger than ever. Parry [L] and Dodge [Shift] his lunges, use the PA lure, and hold out for rescue!
+!objective Ch.9 Last Signal: Prepare gear & survive Gwi-nam
+
+
+=== ch9_ending
+!sfx alarm
+@onjo
+The emergency siren is blaring—look! Zombies are swarming Gwi-nam from the stairwell!
+
+@cheongsan
+The rescue helicopter is here! Everybody board—we made it out of Hyosan High!
+!banner SCHOOL ESCAPED!

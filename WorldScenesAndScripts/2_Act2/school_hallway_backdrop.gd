@@ -1,16 +1,16 @@
 extends Node2D
 
 const WALL_LEFT := -200.0
-const WALL_RIGHT := 3500.0
+const WALL_RIGHT := 5200.0
 const CEILING_Y := 140.0
 const DADO_Y := 372.0
 const FLOOR_Y := 490.0
 const ABYSS_Y := 760.0
 
-const ZONE_LAB_X := 950.0
-const ZONE_CHASE_X := 1850.0
-const ZONE_STAIR_X := 2750.0
-const STROBE_XS := [1980.0, 2240.0, 2500.0, 2680.0]
+const ZONE_LAB_X := 1550.0
+const ZONE_CHASE_X := 2750.0
+const ZONE_STAIR_X := 4350.0
+const STROBE_XS := [2900.0, 3240.0, 3580.0, 3920.0, 4220.0]
 
 var _pulse_time: float = 0.0
 var _strobes: Array[CanvasItem] = []
@@ -39,35 +39,37 @@ func _draw() -> void:
 	draw_rect(Rect2(WALL_LEFT, -120.0, WALL_RIGHT - WALL_LEFT, CEILING_Y + 120.0), Color(0.05, 0.06, 0.09, 1.0))
 	draw_rect(Rect2(WALL_LEFT, FLOOR_Y, WALL_RIGHT - WALL_LEFT, ABYSS_Y - FLOOR_Y), Color(0.07, 0.08, 0.10, 1.0))
 
-	# Zone 1: Hallways (-200..950) - Hyosan green/slate dado walls
+	# Zone 1: Hallways (-200..1550) - Hyosan green/slate dado walls
 	_draw_wall_band(WALL_LEFT, ZONE_LAB_X, Color(0.18, 0.20, 0.22, 1.0), Color(0.12, 0.22, 0.17, 1.0), Color(0.24, 0.34, 0.28, 1.0))
 	_draw_locker_bank(60.0, 6)
 	_draw_classroom_door(330.0)
-	_draw_classroom_door(470.0)
-	_draw_locker_bank(620.0, 7)
+	_draw_classroom_door(620.0)
+	_draw_locker_bank(740.0, 7)
+	_draw_sign_plate(965.0, 286.0, 110.0, 24.0, Color(0.11, 0.22, 0.17, 0.95), Color(0.42, 0.68, 0.54, 0.85))
 
-	# Zone 2: Science Lab & Infirmary (950..1850)
+	# Zone 2: Science Lab & Infirmary (1550..2750)
 	_draw_wall_band(ZONE_LAB_X, ZONE_CHASE_X, Color(0.14, 0.18, 0.20, 1.0), Color(0.11, 0.17, 0.19, 1.0), Color(0.22, 0.31, 0.34, 1.0))
-	_draw_lab_window(1000.0, 196.0, 220.0, 130.0)
-	_draw_lab_window(1270.0, 196.0, 190.0, 130.0)
-	_draw_clinic_banner(1145.0, 344.0)
-	_draw_byeongchan_desk(1525.0)
+	_draw_lab_window(1600.0, 196.0, 220.0, 130.0)
+	_draw_lab_window(1920.0, 196.0, 190.0, 130.0)
+	_draw_clinic_banner(1745.0, 344.0)
+	_draw_byeongchan_desk(2310.0)
 
-	# Zone 3: Chase Corridor (1850..2750)
+	# Zone 3: Chase Corridor (2750..4350)
 	_draw_wall_band(ZONE_CHASE_X, ZONE_STAIR_X, Color(0.12, 0.11, 0.14, 1.0), Color(0.15, 0.11, 0.13, 1.0), Color(0.28, 0.17, 0.19, 1.0))
 	for sx in STROBE_XS:
 		draw_rect(Rect2(sx - 16.0, CEILING_Y + 8.0, 32.0, 10.0), Color(0.25, 0.25, 0.28, 1.0))
 		draw_rect(Rect2(sx - 10.0, CEILING_Y + 18.0, 20.0, 8.0), Color(0.95, 0.20, 0.20, 0.95))
-	# Emergency sign plates + Bell 9 plaque near Clue 3 (x = 2620)
-	_draw_sign_plate(1990.0, 215.0, 184.0, 30.0, Color(0.22, 0.08, 0.08, 0.95), Color(0.92, 0.28, 0.28, 0.9))
-	_draw_sign_plate(2490.0, 215.0, 184.0, 30.0, Color(0.22, 0.08, 0.08, 0.95), Color(0.92, 0.28, 0.28, 0.9))
-	draw_circle(Vector2(2620.0, 396.0), 14.0, Color(0.75, 0.16, 0.16, 1.0))
-	draw_circle(Vector2(2620.0, 396.0), 5.0, Color(0.25, 0.25, 0.28, 1.0))
+	# Emergency sign plates + Security Storage plaque + Bell 9 plaque near Clue 3 (x = 4220)
+	_draw_sign_plate(2900.0, 215.0, 184.0, 30.0, Color(0.22, 0.08, 0.08, 0.95), Color(0.92, 0.28, 0.28, 0.9))
+	_draw_sign_plate(3350.0, 286.0, 140.0, 24.0, Color(0.14, 0.16, 0.20, 0.95), Color(0.75, 0.65, 0.32, 0.9))
+	_draw_sign_plate(4040.0, 215.0, 184.0, 30.0, Color(0.22, 0.08, 0.08, 0.95), Color(0.92, 0.28, 0.28, 0.9))
+	draw_circle(Vector2(4220.0, 396.0), 14.0, Color(0.75, 0.16, 0.16, 1.0))
+	draw_circle(Vector2(4220.0, 396.0), 5.0, Color(0.25, 0.25, 0.28, 1.0))
 
-	# Zone 4: Stairwell Landing (2750..3500)
+	# Zone 4: Stairwell Landing (4350..5200)
 	_draw_wall_band(ZONE_STAIR_X, WALL_RIGHT, Color(0.17, 0.18, 0.20, 1.0), Color(0.14, 0.15, 0.17, 1.0), Color(0.26, 0.28, 0.30, 1.0))
-	_draw_concrete_stairwell(2770.0, 3010.0)
-	_draw_rooftop_door_frame(3100.0)
+	_draw_concrete_stairwell(4400.0, 4680.0)
+	_draw_rooftop_door_frame(4780.0)
 
 	# Ceiling beam & zone dividers
 	draw_rect(Rect2(WALL_LEFT, CEILING_Y, WALL_RIGHT - WALL_LEFT, 10.0), Color(0.08, 0.09, 0.12, 1.0))
@@ -183,14 +185,16 @@ func _build_strobes() -> void:
 
 
 func _build_labels() -> void:
-	_add_label(Vector2(344.0, 288.0), Vector2(46.0, 20.0), "2-5", 13, Color(0.88, 0.96, 0.88, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_label(Vector2(484.0, 288.0), Vector2(46.0, 20.0), "2-4", 13, Color(0.88, 0.96, 0.88, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_label(Vector2(1176.0, 349.0), Vector2(96.0, 22.0), "INFIRMARY", 13, Color(0.65, 0.10, 0.12, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_label(Vector2(1515.0, 404.0), Vector2(120.0, 20.0), "TAPE DESK", 11, Color(0.82, 0.90, 0.88, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_label(Vector2(1990.0, 219.0), Vector2(184.0, 22.0), "ROOFTOP STAIRS ->", 14, Color(1.0, 0.45, 0.45, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_label(Vector2(2490.0, 219.0), Vector2(184.0, 22.0), "ROOFTOP STAIRS ->", 14, Color(1.0, 0.45, 0.45, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_label(Vector2(2596.0, 366.0), Vector2(48.0, 18.0), "BELL 9", 11, Color(0.95, 0.65, 0.65, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_label(Vector2(3030.0, 347.0), Vector2(140.0, 22.0), "ROOFTOP ACCESS", 13, Color(0.65, 0.88, 1.0, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(344.0, 288.0), Vector2(46.0, 20.0), "3-2", 13, Color(0.88, 0.96, 0.88, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(634.0, 288.0), Vector2(46.0, 20.0), "3-3", 13, Color(0.88, 0.96, 0.88, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(965.0, 289.0), Vector2(110.0, 20.0), "ROOM 3-1", 13, Color(0.88, 0.96, 0.88, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(1776.0, 349.0), Vector2(96.0, 22.0), "3F NURSE", 13, Color(0.65, 0.10, 0.12, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(2300.0, 404.0), Vector2(120.0, 20.0), "TAPE DESK", 11, Color(0.82, 0.90, 0.88, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(2900.0, 219.0), Vector2(184.0, 22.0), "ROOFTOP STAIRS ->", 14, Color(1.0, 0.45, 0.45, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(3350.0, 289.0), Vector2(140.0, 20.0), "SECURITY", 12, Color(0.95, 0.88, 0.65, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(4040.0, 219.0), Vector2(184.0, 22.0), "ROOFTOP STAIRS ->", 14, Color(1.0, 0.45, 0.45, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(4196.0, 366.0), Vector2(48.0, 18.0), "BELL 9", 11, Color(0.95, 0.65, 0.65, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(4710.0, 347.0), Vector2(140.0, 22.0), "ROOFTOP ACCESS", 13, Color(0.65, 0.88, 1.0, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _add_label(pos: Vector2, sz: Vector2, text: String, font_size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:

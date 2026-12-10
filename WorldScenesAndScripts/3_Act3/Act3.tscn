@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Enemies/PatrolEnemy.tscn" id="5_enemy"]
 [ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/BreakableCrate.tscn" id="6_crate"]
 [ext_resource type="PackedScene" path="res://UIScenesAndScript/Shared/GameHUD.tscn" id="7_hud"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/SoundLure.tscn" id="8_lure"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_siren"]
 size = Vector2(48, 64)
@@ -41,41 +42,75 @@ position = Vector2(1100, 600)
 [node name="Floor7" parent="TerrainGroup" instance=ExtResource("3_terrain")]
 position = Vector2(1300, 600)
 
-[node name="LeftTier" parent="TerrainGroup" instance=ExtResource("3_terrain")]
-position = Vector2(260, 480)
+[node name="Floor8" parent="TerrainGroup" instance=ExtResource("3_terrain")]
+position = Vector2(1500, 600)
 
-[node name="MidTier" parent="TerrainGroup" instance=ExtResource("3_terrain")]
-position = Vector2(700, 400)
+[node name="Floor9" parent="TerrainGroup" instance=ExtResource("3_terrain")]
+position = Vector2(1700, 600)
+
+[node name="Floor10" parent="TerrainGroup" instance=ExtResource("3_terrain")]
+position = Vector2(1900, 600)
+
+[node name="Floor11" parent="TerrainGroup" instance=ExtResource("3_terrain")]
+position = Vector2(2100, 600)
+
+[node name="Floor12" parent="TerrainGroup" instance=ExtResource("3_terrain")]
+position = Vector2(2300, 600)
+
+[node name="LeftTier" parent="TerrainGroup" instance=ExtResource("3_terrain")]
+position = Vector2(300, 480)
+
+[node name="MidLeftTier" parent="TerrainGroup" instance=ExtResource("3_terrain")]
+position = Vector2(740, 400)
+
+[node name="CenterTier" parent="TerrainGroup" instance=ExtResource("3_terrain")]
+position = Vector2(1180, 480)
+
+[node name="MidRightTier" parent="TerrainGroup" instance=ExtResource("3_terrain")]
+position = Vector2(1620, 400)
 
 [node name="RightTier" parent="TerrainGroup" instance=ExtResource("3_terrain")]
-position = Vector2(1140, 480)
+position = Vector2(2020, 480)
 
 [node name="Player" parent="." instance=ExtResource("4_player")]
 position = Vector2(120, 550)
 
 [node name="BossGwinam" parent="." instance=ExtResource("5_enemy")]
-position = Vector2(960, 550)
+position = Vector2(1460, 550)
 enemy_id = "enemy_gwinam_boss"
 
 [node name="Crate1" parent="." instance=ExtResource("6_crate")]
-position = Vector2(240, 454)
+position = Vector2(280, 454)
 drop_weapon_id = "weapon_chair"
 drop_powerup_id = "powerup_first_aid"
 
 [node name="Crate2" parent="." instance=ExtResource("6_crate")]
-position = Vector2(560, 574)
+position = Vector2(620, 574)
 drop_weapon_id = "weapon_mop"
 
 [node name="Crate3" parent="." instance=ExtResource("6_crate")]
-position = Vector2(720, 374)
+position = Vector2(760, 374)
 drop_weapon_id = "weapon_knife"
+drop_powerup_id = "powerup_painkillers"
 
 [node name="Crate4" parent="." instance=ExtResource("6_crate")]
-position = Vector2(1140, 454)
+position = Vector2(1180, 454)
+drop_powerup_id = "powerup_energy_drink"
+
+[node name="Crate5" parent="." instance=ExtResource("6_crate")]
+position = Vector2(1620, 374)
+drop_weapon_id = "weapon_knife"
+drop_powerup_id = "powerup_first_aid"
+
+[node name="Crate6" parent="." instance=ExtResource("6_crate")]
+position = Vector2(2020, 454)
 drop_powerup_id = "powerup_hambie_serum"
 
+[node name="RooftopLure" parent="." instance=ExtResource("8_lure")]
+position = Vector2(1180, 570)
+
 [node name="EmergencySiren" type="Area2D" parent="."]
-position = Vector2(1320, 558)
+position = Vector2(2280, 558)
 collision_layer = 8
 collision_mask = 2
 

@@ -10,6 +10,10 @@
 [ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/LoreTrigger.tscn" id="8_lore"]
 [ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/SoundLure.tscn" id="9_lure"]
 [ext_resource type="Script" path="res://WorldScenesAndScripts/2_Act2/school_hallway_backdrop.gd" id="10_backdrop"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/BreakableCrate.tscn" id="11_crate"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/RoomDoor.tscn" id="12_door"]
+[ext_resource type="Script" path="res://WorldScenesAndScripts/Interactables/room_interior_backdrop.gd" id="13_room_bg"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/StoryInteractable.tscn" id="14_si"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
 size = Vector2(40, 64)
@@ -17,12 +21,31 @@ size = Vector2(40, 64)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_park"]
 size = Vector2(44, 60)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_room_wall"]
+size = Vector2(20, 320)
+
 [node name="Act2" type="Node2D"]
 script = ExtResource("1_act2")
 
 [node name="SchoolHallwayBackdrop" type="Node2D" parent="."]
 z_index = -10
 script = ExtResource("10_backdrop")
+
+[node name="Room31Backdrop" type="Node2D" parent="."]
+position = Vector2(5960, 0)
+z_index = -10
+script = ExtResource("13_room_bg")
+room_width = 680.0
+room_title = "CLASSROOM 3-1"
+theme = "classroom"
+
+[node name="SecurityBackdrop" type="Node2D" parent="."]
+position = Vector2(7160, 0)
+z_index = -10
+script = ExtResource("13_room_bg")
+room_width = 680.0
+room_title = "SECURITY STORAGE"
+theme = "pantry"
 
 [node name="TerrainGroup" type="Node2D" parent="."]
 
@@ -74,14 +97,115 @@ position = Vector2(2900, 500)
 [node name="Floor16" parent="TerrainGroup" instance=ExtResource("2_terrain")]
 position = Vector2(3100, 500)
 
+[node name="Floor17" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3300, 500)
+
+[node name="Floor18" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3500, 500)
+
+[node name="Floor19" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3700, 500)
+
+[node name="Floor20" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3900, 500)
+
+[node name="Floor21" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(4100, 500)
+
+[node name="Floor22" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(4300, 500)
+
+[node name="Floor23" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(4500, 500)
+
+[node name="Floor24" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(4700, 500)
+
+[node name="Floor25" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(4800, 500)
+
 [node name="LockerPlatform" parent="TerrainGroup" instance=ExtResource("2_terrain")]
 position = Vector2(500, 420)
 
 [node name="LabPlatform" parent="TerrainGroup" instance=ExtResource("2_terrain")]
 position = Vector2(1300, 420)
 
+[node name="MidPlatform" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(1900, 420)
+
 [node name="ChasePlatform" parent="TerrainGroup" instance=ExtResource("2_terrain")]
-position = Vector2(2100, 420)
+position = Vector2(2600, 420)
+
+[node name="ChaseHurdle1" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3260, 420)
+
+[node name="ChaseHurdle2" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3620, 420)
+
+[node name="ChaseHurdle3" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3980, 420)
+
+[node name="Room31Floor1" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(6060, 500)
+
+[node name="Room31Floor2" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(6260, 500)
+
+[node name="Room31Floor3" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(6460, 500)
+
+[node name="Room31Floor4" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(6560, 500)
+
+[node name="Room31Desk" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(6340, 420)
+
+[node name="Room31LeftWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(5950, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/Room31LeftWall"]
+shape = SubResource("RectangleShape2D_room_wall")
+
+[node name="Room31RightWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(6650, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/Room31RightWall"]
+shape = SubResource("RectangleShape2D_room_wall")
+
+[node name="SecFloor1" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(7260, 500)
+
+[node name="SecFloor2" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(7460, 500)
+
+[node name="SecFloor3" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(7660, 500)
+
+[node name="SecFloor4" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(7760, 500)
+
+[node name="SecShelf" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(7540, 420)
+
+[node name="SecLeftWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(7150, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/SecLeftWall"]
+shape = SubResource("RectangleShape2D_room_wall")
+
+[node name="SecRightWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(7850, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/SecRightWall"]
+shape = SubResource("RectangleShape2D_room_wall")
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
 position = Vector2(100, 460)
@@ -91,57 +215,155 @@ position = Vector2(240, 470)
 weapon_id = "weapon_mop"
 
 [node name="LoreClue1" parent="." instance=ExtResource("8_lore")]
-position = Vector2(360, 460)
+position = Vector2(480, 460)
 seen_flag = "seen_clue_1"
 message = "Clue 1: First digit of the rooftop keypad is 4."
+
+[node name="Door31" parent="." instance=ExtResource("12_door")]
+position = Vector2(1020, 460)
+target_door_path = NodePath("../Exit31")
+prompt_label = "Enter Room 3-1"
+enter_toast = "Entered Classroom 3-1"
+
+[node name="Exit31" parent="." instance=ExtResource("12_door")]
+position = Vector2(6060, 460)
+target_door_path = NodePath("../Door31")
+prompt_label = "Exit to Corridor"
+enter_toast = "Returned to 3F Corridor"
+is_exit_door = true
+
+[node name="DoorSecurity" parent="." instance=ExtResource("12_door")]
+position = Vector2(3420, 460)
+target_door_path = NodePath("../ExitSecurity")
+prompt_label = "Enter Security Storage"
+enter_toast = "Entered Security Storage — grab supplies fast!"
+
+[node name="ExitSecurity" parent="." instance=ExtResource("12_door")]
+position = Vector2(7260, 460)
+target_door_path = NodePath("../DoorSecurity")
+prompt_label = "Exit to Corridor"
+enter_toast = "Returned to 3F Corridor"
+is_exit_door = true
+
+[node name="Room31Knife" parent="." instance=ExtResource("7_weapon")]
+position = Vector2(6220, 470)
+weapon_id = "weapon_knife"
+
+[node name="Room31FirstAid" parent="." instance=ExtResource("4_pickup")]
+position = Vector2(6340, 395)
+powerup_id = "powerup_first_aid"
+
+[node name="Room31Crate" parent="." instance=ExtResource("11_crate")]
+position = Vector2(6480, 470)
+drop_powerup_id = "powerup_energy_drink"
+
+[node name="SunhwaClassList" parent="." instance=ExtResource("14_si")]
+position = Vector2(6560, 470)
+interact_id = "sunhwa_class_list"
+prompt_label = "Take Class List"
+flag_to_set = "found_class_list"
+toast_message = "Found Ms. Park Sun-hwa's Class 2-5 list — several students are still unaccounted for."
+icon_style = "list"
+
+[node name="Room31Zombie" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(6380, 470)
+enemy_id = "enemy_zombie"
+
+[node name="SecMop" parent="." instance=ExtResource("7_weapon")]
+position = Vector2(7400, 470)
+weapon_id = "weapon_mop"
+
+[node name="SecPainkillers" parent="." instance=ExtResource("4_pickup")]
+position = Vector2(7640, 470)
+powerup_id = "powerup_painkillers"
+
+[node name="DroppedMedKit" parent="." instance=ExtResource("14_si")]
+position = Vector2(7720, 470)
+interact_id = "dropped_medkit"
+prompt_label = "Take Med Kit"
+flag_to_set = "recovered_dropped_medkit"
+toast_message = "Recovered the dropped emergency med kit!"
+heal_amount = 50
+icon_style = "medkit"
+
+[node name="SecSerum" parent="." instance=ExtResource("4_pickup")]
+position = Vector2(7540, 395)
+powerup_id = "powerup_hambie_serum"
+
+[node name="SecHambie" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(7540, 470)
+enemy_id = "enemy_hambie"
 
 [node name="HallwayZombie1" parent="." instance=ExtResource("5_enemy")]
 position = Vector2(550, 470)
 enemy_id = "enemy_zombie"
 
 [node name="HallwayZombie2" parent="." instance=ExtResource("5_enemy")]
-position = Vector2(720, 470)
+position = Vector2(780, 470)
 enemy_id = "enemy_zombie"
 
 [node name="HallwayHambie" parent="." instance=ExtResource("5_enemy")]
-position = Vector2(880, 470)
+position = Vector2(1180, 470)
 enemy_id = "enemy_hambie"
 
+[node name="HallwayZombie3" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(1480, 470)
+enemy_id = "enemy_zombie"
+
 [node name="FirstAid" parent="." instance=ExtResource("4_pickup")]
-position = Vector2(1150, 470)
+position = Vector2(1660, 470)
 powerup_id = "powerup_first_aid"
 
 [node name="Painkillers" parent="." instance=ExtResource("4_pickup")]
-position = Vector2(1300, 395)
+position = Vector2(1900, 395)
 powerup_id = "powerup_painkillers"
 
+[node name="HallwayZombie4" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(2060, 470)
+enemy_id = "enemy_zombie"
+
 [node name="HambieSerum" parent="." instance=ExtResource("4_pickup")]
-position = Vector2(1450, 470)
+position = Vector2(2120, 470)
 powerup_id = "powerup_hambie_serum"
 
 [node name="LoreByeongchanTape" parent="." instance=ExtResource("8_lore")]
-position = Vector2(1560, 460)
+position = Vector2(2360, 460)
 seen_flag = "seen_byeongchan_tape"
 message = "Lee Byeong-chan's Tape: Second digit is 2. Distract them with sound."
 
 [node name="SoundLure" parent="." instance=ExtResource("9_lure")]
-position = Vector2(1680, 470)
+position = Vector2(2540, 470)
+
+[node name="ChaseHambie" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(2720, 470)
+enemy_id = "enemy_hambie"
 
 [node name="EnergyDrink" parent="." instance=ExtResource("4_pickup")]
-position = Vector2(1950, 470)
+position = Vector2(2920, 470)
 powerup_id = "powerup_energy_drink"
 
 [node name="GwiNamChase" parent="." instance=ExtResource("5_enemy")]
-position = Vector2(2350, 470)
+position = Vector2(3180, 470)
 enemy_id = "enemy_gwinam_chase"
 
+[node name="ChaseZombie1" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(3580, 470)
+enemy_id = "enemy_zombie"
+
+[node name="SoundLure2" parent="." instance=ExtResource("9_lure")]
+position = Vector2(3760, 470)
+
+[node name="ChaseZombie2" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(3920, 470)
+enemy_id = "enemy_zombie"
+
 [node name="LoreClue3" parent="." instance=ExtResource("8_lore")]
-position = Vector2(2620, 460)
+position = Vector2(4220, 460)
 seen_flag = "seen_clue_3"
 message = "Clue 3: Emergency Bell 9! Full Rooftop Code: 4-2-9"
 
 [node name="ParkSunHwa" type="Area2D" parent="."]
-position = Vector2(2880, 460)
+position = Vector2(4560, 460)
 collision_layer = 0
 collision_mask = 2
 
@@ -185,7 +407,7 @@ text = "Ms. Park Sun-hwa"
 horizontal_alignment = 1
 
 [node name="RooftopDoor" type="Area2D" parent="."]
-position = Vector2(3100, 460)
+position = Vector2(4780, 460)
 collision_layer = 8
 collision_mask = 2
 

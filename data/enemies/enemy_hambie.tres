@@ -6,12 +6,12 @@
 script = ExtResource("1_script")
 id = "enemy_hambie"
 display_name = "Feral Hambie"
-move_speed = 110.0
-contact_damage = 20
+move_speed = 150.0
+contact_damage = 24
 stomp_bounce_velocity = -360.0
-max_hp = 65
+max_hp = 80
 xp_reward = 50
-chase_speed = 170.0
-aggro_range = 230.0
+chase_speed = 245.0
+aggro_range = 360.0
 unkillable = false
 tint_color = Color(0.75, 0.28, 0.45, 1)

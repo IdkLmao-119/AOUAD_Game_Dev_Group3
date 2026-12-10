@@ -10,9 +10,16 @@
 [ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/BreakableCrate.tscn" id="8_crate"]
 [ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/LoreTrigger.tscn" id="9_lore"]
 [ext_resource type="Script" path="res://WorldScenesAndScripts/1_Act1/canteen_backdrop.gd" id="10_backdrop"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/SoundLure.tscn" id="11_lure"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/RoomDoor.tscn" id="12_door"]
+[ext_resource type="Script" path="res://WorldScenesAndScripts/Interactables/room_interior_backdrop.gd" id="13_room_bg"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/StoryInteractable.tscn" id="14_si"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_goal"]
 size = Vector2(32, 50)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_room_wall"]
+size = Vector2(20, 320)
 
 [node name="Act1" type="Node2D"]
 script = ExtResource("1_act1")
@@ -20,6 +27,14 @@ script = ExtResource("1_act1")
 [node name="CanteenBackdrop" type="Node2D" parent="."]
 z_index = -10
 script = ExtResource("10_backdrop")
+
+[node name="PantryBackdrop" type="Node2D" parent="."]
+position = Vector2(5960, 0)
+z_index = -10
+script = ExtResource("13_room_bg")
+room_width = 680.0
+room_title = "KITCHEN PANTRY"
+theme = "pantry"
 
 [node name="TerrainGroup" type="Node2D" parent="."]
 
@@ -57,13 +72,80 @@ position = Vector2(1420, 500)
 position = Vector2(1620, 500)
 
 [node name="Terrain12" parent="TerrainGroup" instance=ExtResource("2_terrain")]
-position = Vector2(1800, 500)
+position = Vector2(1820, 500)
+
+[node name="Terrain13" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(2020, 500)
+
+[node name="KitchenShelf1" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(2180, 420)
+
+[node name="Terrain14" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(2340, 500)
+
+[node name="Terrain15" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(2540, 500)
+
+[node name="Terrain16" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(2740, 500)
+
+[node name="Terrain17" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(2940, 500)
+
+[node name="KitchenShelf2" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(2540, 420)
+
+[node name="KitchenShelf3" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(2840, 340)
+
+[node name="Terrain18" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3240, 500)
+
+[node name="Terrain19" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3440, 500)
+
+[node name="Terrain20" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3600, 500)
+
+[node name="LoadingPlatform" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(3340, 420)
 
 [node name="Table1" parent="TerrainGroup" instance=ExtResource("2_terrain")]
 position = Vector2(720, 420)
 
 [node name="Table2" parent="TerrainGroup" instance=ExtResource("2_terrain")]
 position = Vector2(1620, 420)
+
+[node name="PantryFloor1" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(6060, 500)
+
+[node name="PantryFloor2" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(6260, 500)
+
+[node name="PantryFloor3" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(6460, 500)
+
+[node name="PantryFloor4" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(6560, 500)
+
+[node name="PantryShelf" parent="TerrainGroup" instance=ExtResource("2_terrain")]
+position = Vector2(6360, 420)
+
+[node name="PantryLeftWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(5950, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/PantryLeftWall"]
+shape = SubResource("RectangleShape2D_room_wall")
+
+[node name="PantryRightWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(6650, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/PantryRightWall"]
+shape = SubResource("RectangleShape2D_room_wall")
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
 position = Vector2(120, 460)
@@ -75,18 +157,77 @@ position = Vector2(460, 395)
 position = Vector2(1620, 395)
 powerup_id = "powerup_first_aid"
 
+[node name="EnergyDrink" parent="." instance=ExtResource("4_pickup")]
+position = Vector2(1420, 315)
+powerup_id = "powerup_energy_drink"
+
+[node name="PantryPainkillers" parent="." instance=ExtResource("4_pickup")]
+position = Vector2(6360, 395)
+powerup_id = "powerup_painkillers"
+
 [node name="WeaponChair" parent="." instance=ExtResource("7_weapon")]
 position = Vector2(300, 470)
 weapon_id = "weapon_chair"
+
+[node name="PantryWeaponMop" parent="." instance=ExtResource("7_weapon")]
+position = Vector2(6240, 470)
+weapon_id = "weapon_mop"
 
 [node name="BreakableCrate" parent="." instance=ExtResource("8_crate")]
 position = Vector2(720, 390)
 drop_weapon_id = "weapon_knife"
 
+[node name="BreakableCrate2" parent="." instance=ExtResource("8_crate")]
+position = Vector2(2540, 390)
+drop_weapon_id = "weapon_mop"
+
+[node name="PantryCrate" parent="." instance=ExtResource("8_crate")]
+position = Vector2(6480, 470)
+drop_powerup_id = "powerup_first_aid"
+
+[node name="SoundLure" parent="." instance=ExtResource("11_lure")]
+position = Vector2(3180, 470)
+
+[node name="TrappedStudent" parent="." instance=ExtResource("14_si")]
+position = Vector2(1320, 470)
+interact_id = "trapped_canteen_student"
+prompt_label = "Help Student"
+flag_to_set = "rescued_canteen_student"
+toast_message = "Pulled trapped student out from under the table!"
+xp_reward = 30
+heal_amount = 25
+icon_style = "student"
+
+[node name="CanteenBarricade" parent="." instance=ExtResource("14_si")]
+position = Vector2(3420, 460)
+interact_id = "canteen_barricade"
+prompt_label = "Barricade Doors"
+flag_to_set = "canteen_barricaded"
+toast_message = "Doors barricaded! Sprint to the east exit!"
+icon_style = "barricade"
+
 [node name="LoreCanteen" parent="." instance=ExtResource("9_lore")]
 position = Vector2(220, 460)
 seen_flag = "seen_canteen_outbreak"
 message = "Students are turning in the canteen! Grab a chair and fight your way out."
+
+[node name="LoreKitchenNote" parent="." instance=ExtResource("9_lore")]
+position = Vector2(1760, 460)
+seen_flag = "seen_kitchen_note"
+message = "Kitchen Prep Area ahead — check the Pantry room or use the PA speaker to lure infected!"
+
+[node name="PantryDoor" parent="." instance=ExtResource("12_door")]
+position = Vector2(2420, 460)
+target_door_path = NodePath("../PantryExitDoor")
+prompt_label = "Enter Pantry"
+enter_toast = "Entered Kitchen Pantry — search shelves for supplies!"
+
+[node name="PantryExitDoor" parent="." instance=ExtResource("12_door")]
+position = Vector2(6060, 460)
+target_door_path = NodePath("../PantryDoor")
+prompt_label = "Exit to Canteen"
+enter_toast = "Returned to Canteen"
+is_exit_door = true
 
 [node name="PatrolEnemy" parent="." instance=ExtResource("5_enemy")]
 position = Vector2(980, 470)
@@ -100,8 +241,32 @@ enemy_id = "enemy_zombie"
 position = Vector2(1580, 470)
 enemy_id = "enemy_zombie"
 
+[node name="Zombie3" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(1940, 470)
+enemy_id = "enemy_zombie"
+
+[node name="Zombie4" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(2680, 470)
+enemy_id = "enemy_zombie"
+
+[node name="Zombie5" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(2900, 470)
+enemy_id = "enemy_zombie"
+
+[node name="Zombie6" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(3380, 470)
+enemy_id = "enemy_zombie"
+
+[node name="PatrolEnemy2" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(3480, 470)
+enemy_id = "enemy_patrol"
+
+[node name="PantryZombie" parent="." instance=ExtResource("5_enemy")]
+position = Vector2(6380, 470)
+enemy_id = "enemy_zombie"
+
 [node name="Goal" type="Area2D" parent="."]
-position = Vector2(1800, 460)
+position = Vector2(3600, 460)
 collision_layer = 8
 collision_mask = 2
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_class_templates/enemy_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "enemy_gwinam_bully"
+display_name = "Yoon Gwi-nam (Bully)"
+move_speed = 145.0
+contact_damage = 22
+stomp_bounce_velocity = -360.0
+max_hp = 115
+xp_reward = 100
+chase_speed = 235.0
+aggro_range = 400.0
+unkillable = false
+tint_color = Color(0.88, 0.22, 0.28, 1)

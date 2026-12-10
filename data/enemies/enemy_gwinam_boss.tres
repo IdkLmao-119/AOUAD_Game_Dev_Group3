@@ -6,12 +6,12 @@
 script = ExtResource("1_script")
 id = "enemy_gwinam_boss"
 display_name = "Yoon Gwi-nam"
-move_speed = 125.0
-contact_damage = 22
+move_speed = 160.0
+contact_damage = 28
 stomp_bounce_velocity = -380.0
-max_hp = 180
+max_hp = 240
 xp_reward = 500
-chase_speed = 180.0
-aggro_range = 650.0
+chase_speed = 245.0
+aggro_range = 750.0
 unkillable = false
 tint_color = Color(0.96, 0.12, 0.24, 1)

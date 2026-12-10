@@ -1,0 +1,486 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://WorldScenesAndScripts/2_Act2_Labs/2d_scene_script_act_2_labs.gd" id="1_labs"]
+[ext_resource type="Script" path="res://WorldScenesAndScripts/2_Act2/school_wing_backdrop.gd" id="2_wing_bg"]
+[ext_resource type="Script" path="res://WorldScenesAndScripts/Interactables/room_interior_backdrop.gd" id="3_room_bg"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Terrain/Terrain.tscn" id="4_terrain"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Character_Avatar/Player.tscn" id="5_player"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/PowerUps/DoubleJumpPickup.tscn" id="6_pickup"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Enemies/PatrolEnemy.tscn" id="7_enemy"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/WeaponPickup.tscn" id="8_weapon"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/BreakableCrate.tscn" id="9_crate"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/LoreTrigger.tscn" id="10_lore"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/SoundLure.tscn" id="11_lure"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/RoomDoor.tscn" id="12_door"]
+[ext_resource type="PackedScene" path="res://UIScenesAndScript/Shared/GameHUD.tscn" id="13_hud"]
+[ext_resource type="PackedScene" path="res://WorldScenesAndScripts/Interactables/StoryInteractable.tscn" id="14_si"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
+size = Vector2(36, 56)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_room_wall"]
+size = Vector2(20, 320)
+
+[node name="Act2Labs" type="Node2D"]
+script = ExtResource("1_labs")
+
+[node name="SchoolWingBackdrop" type="Node2D" parent="."]
+z_index = -10
+script = ExtResource("2_wing_bg")
+wall_right = 4400.0
+wing_style = "labs"
+
+[node name="InfirmaryBackdrop" type="Node2D" parent="."]
+position = Vector2(5960, 0)
+z_index = -10
+script = ExtResource("3_room_bg")
+room_width = 680.0
+room_title = "SCHOOL INFIRMARY"
+theme = "infirmary"
+
+[node name="BioLabBackdrop" type="Node2D" parent="."]
+position = Vector2(7160, 0)
+z_index = -10
+script = ExtResource("3_room_bg")
+room_width = 680.0
+room_title = "LEE BYEONG-CHAN'S LAB"
+theme = "lab"
+
+[node name="BroadcastBackdrop" type="Node2D" parent="."]
+position = Vector2(8360, 0)
+z_index = -10
+script = ExtResource("3_room_bg")
+room_width = 680.0
+room_title = "BROADCASTING ROOM"
+theme = "broadcast"
+
+[node name="TerrainGroup" type="Node2D" parent="."]
+
+[node name="Floor1" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(100, 500)
+
+[node name="Floor2" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(300, 500)
+
+[node name="Floor3" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(500, 500)
+
+[node name="Floor4" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(700, 500)
+
+[node name="Floor5" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(900, 500)
+
+[node name="Floor6" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(1100, 500)
+
+[node name="Floor7" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(1300, 500)
+
+[node name="Floor8" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(1620, 500)
+
+[node name="Floor9" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(1820, 500)
+
+[node name="Floor10" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(2020, 500)
+
+[node name="Floor11" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(2220, 500)
+
+[node name="Floor12" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(2420, 500)
+
+[node name="Floor13" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(2620, 500)
+
+[node name="Floor14" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(2940, 500)
+
+[node name="Floor15" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(3140, 500)
+
+[node name="Floor16" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(3340, 500)
+
+[node name="Floor17" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(3540, 500)
+
+[node name="Floor18" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(3740, 500)
+
+[node name="Floor19" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(3940, 500)
+
+[node name="LabPlat1" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(740, 420)
+
+[node name="Bridge1" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(1460, 420)
+
+[node name="LabPlat2" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(2140, 420)
+
+[node name="Bridge2" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(2780, 420)
+
+[node name="LabPlat3" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(3460, 420)
+
+[node name="InfirmaryFloor1" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(6060, 500)
+
+[node name="InfirmaryFloor2" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(6260, 500)
+
+[node name="InfirmaryFloor3" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(6460, 500)
+
+[node name="InfirmaryFloor4" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(6560, 500)
+
+[node name="InfirmaryShelf" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(6340, 420)
+
+[node name="InfirmaryLeftWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(5950, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/InfirmaryLeftWall"]
+shape = SubResource("RectangleShape2D_room_wall")
+
+[node name="InfirmaryRightWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(6650, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/InfirmaryRightWall"]
+shape = SubResource("RectangleShape2D_room_wall")
+
+[node name="BioLabFloor1" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(7260, 500)
+
+[node name="BioLabFloor2" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(7460, 500)
+
+[node name="BioLabFloor3" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(7660, 500)
+
+[node name="BioLabFloor4" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(7760, 500)
+
+[node name="BioLabBench" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(7540, 420)
+
+[node name="BioLabLeftWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(7150, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/BioLabLeftWall"]
+shape = SubResource("RectangleShape2D_room_wall")
+
+[node name="BioLabRightWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(7850, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/BioLabRightWall"]
+shape = SubResource("RectangleShape2D_room_wall")
+
+[node name="BroadcastFloor1" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(8460, 500)
+
+[node name="BroadcastFloor2" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(8660, 500)
+
+[node name="BroadcastFloor3" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(8860, 500)
+
+[node name="BroadcastFloor4" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(8960, 500)
+
+[node name="BroadcastConsole" parent="TerrainGroup" instance=ExtResource("4_terrain")]
+position = Vector2(8740, 420)
+
+[node name="BroadcastLeftWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(8350, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/BroadcastLeftWall"]
+shape = SubResource("RectangleShape2D_room_wall")
+
+[node name="BroadcastRightWall" type="StaticBody2D" parent="TerrainGroup"]
+position = Vector2(9050, 350)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TerrainGroup/BroadcastRightWall"]
+shape = SubResource("RectangleShape2D_room_wall")
+
+[node name="Player" parent="." instance=ExtResource("5_player")]
+position = Vector2(100, 460)
+
+[node name="WeaponChair" parent="." instance=ExtResource("8_weapon")]
+position = Vector2(240, 470)
+weapon_id = "weapon_chair"
+
+[node name="SoundLure1" parent="." instance=ExtResource("11_lure")]
+position = Vector2(1760, 470)
+
+[node name="FirstAid" parent="." instance=ExtResource("6_pickup")]
+position = Vector2(2140, 395)
+powerup_id = "powerup_first_aid"
+
+[node name="BreakableCrate" parent="." instance=ExtResource("9_crate")]
+position = Vector2(2780, 390)
+drop_weapon_id = "weapon_knife"
+
+[node name="SoundLure2" parent="." instance=ExtResource("11_lure")]
+position = Vector2(3420, 470)
+
+[node name="Recording1" parent="." instance=ExtResource("14_si")]
+position = Vector2(1080, 470)
+interact_id = "recording_1"
+prompt_label = "Play Recording 1"
+flag_to_set = "found_recording_1"
+toast_message = "Recording 1/3: Lee Byeong-chan logs the first rodent mutation."
+icon_style = "tape"
+
+[node name="PartSpeaker" parent="." instance=ExtResource("14_si")]
+position = Vector2(1460, 395)
+interact_id = "part_speaker"
+prompt_label = "Take Speaker"
+flag_to_set = "found_speaker"
+toast_message = "Collected Broadcast Speaker (1/3 parts)"
+icon_style = "speaker"
+
+[node name="Recording2" parent="." instance=ExtResource("14_si")]
+position = Vector2(2260, 470)
+interact_id = "recording_2"
+prompt_label = "Play Recording 2"
+flag_to_set = "found_recording_2"
+toast_message = "Recording 2/3: The Jonas virus turns fear into relentless aggression."
+icon_style = "tape"
+
+[node name="PartCable" parent="." instance=ExtResource("14_si")]
+position = Vector2(2820, 395)
+interact_id = "part_cable"
+prompt_label = "Take Audio Cable"
+flag_to_set = "found_cable"
+toast_message = "Collected Audio Cable (2/3 parts)"
+icon_style = "power"
+
+[node name="DoorInfirmary" parent="." instance=ExtResource("12_door")]
+position = Vector2(620, 460)
+target_door_path = NodePath("../ExitInfirmary")
+prompt_label = "Enter Infirmary"
+enter_toast = "Entered School Infirmary"
+
+[node name="ExitInfirmary" parent="." instance=ExtResource("12_door")]
+position = Vector2(6060, 460)
+target_door_path = NodePath("../DoorInfirmary")
+prompt_label = "Exit to Corridor"
+enter_toast = "Returned to Science Wing"
+is_exit_door = true
+
+[node name="DoorBioLab" parent="." instance=ExtResource("12_door")]
+position = Vector2(1940, 460)
+target_door_path = NodePath("../ExitBioLab")
+prompt_label = "Enter Science Lab"
+enter_toast = "Entered Lee Byeong-chan's Science Lab"
+
+[node name="ExitBioLab" parent="." instance=ExtResource("12_door")]
+position = Vector2(7260, 460)
+target_door_path = NodePath("../DoorBioLab")
+prompt_label = "Exit to Corridor"
+enter_toast = "Returned to Science Wing"
+is_exit_door = true
+
+[node name="DoorBroadcast" parent="." instance=ExtResource("12_door")]
+position = Vector2(3180, 460)
+target_door_path = NodePath("../ExitBroadcast")
+prompt_label = "Enter Broadcast Room"
+enter_toast = "Entered Broadcasting Room"
+
+[node name="ExitBroadcast" parent="." instance=ExtResource("12_door")]
+position = Vector2(8460, 460)
+target_door_path = NodePath("../DoorBroadcast")
+prompt_label = "Exit to Corridor"
+enter_toast = "Returned to Science Wing"
+is_exit_door = true
+
+[node name="InfirmaryFirstAid" parent="." instance=ExtResource("6_pickup")]
+position = Vector2(6200, 470)
+powerup_id = "powerup_first_aid"
+
+[node name="InfirmaryPainkillers" parent="." instance=ExtResource("6_pickup")]
+position = Vector2(6340, 395)
+powerup_id = "powerup_painkillers"
+
+[node name="LoreInfirmary" parent="." instance=ExtResource("10_lore")]
+position = Vector2(6420, 460)
+seen_flag = "seen_infirmary_log"
+message = "Nurse's Log: Bite victims turn within minutes. Stock up on medicine before the lab."
+
+[node name="ClinicMedCabinet" parent="." instance=ExtResource("14_si")]
+position = Vector2(6460, 470)
+interact_id = "clinic_med_cabinet"
+prompt_label = "Treat Wound"
+flag_to_set = "treated_injured_student"
+toast_message = "Wound treated! Blood drew zombies — defend the clinic!"
+heal_amount = 50
+spawn_wave_zombies = 2
+icon_style = "medkit"
+
+[node name="ClosetStudent" parent="." instance=ExtResource("14_si")]
+position = Vector2(6560, 470)
+interact_id = "closet_student"
+prompt_label = "Open Supply Closet"
+flag_to_set = "rescued_clinic_student"
+toast_message = "Rescued the student hiding in the supply closet!"
+xp_reward = 40
+icon_style = "student"
+
+[node name="InfirmaryZombie1" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(6280, 470)
+enemy_id = "enemy_zombie"
+
+[node name="InfirmaryZombie2" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(6480, 470)
+enemy_id = "enemy_zombie"
+
+[node name="BioLabKnife" parent="." instance=ExtResource("8_weapon")]
+position = Vector2(7400, 470)
+weapon_id = "weapon_knife"
+
+[node name="BioLabSerum" parent="." instance=ExtResource("6_pickup")]
+position = Vector2(7540, 395)
+powerup_id = "powerup_hambie_serum"
+
+[node name="LoreVirusRecording" parent="." instance=ExtResource("10_lore")]
+position = Vector2(7600, 460)
+seen_flag = "seen_virus_recording"
+message = "Lee Byeong-chan's Recording: The Jonas virus amplifies fear — loud music & PA speakers lure infected!"
+
+[node name="LabBreaker" parent="." instance=ExtResource("14_si")]
+position = Vector2(7340, 470)
+interact_id = "lab_breaker"
+prompt_label = "Restore Lab Power"
+flag_to_set = "restored_lab_power"
+toast_message = "Lab power restored! Play Byeong-chan's recording!"
+icon_style = "power"
+
+[node name="PartBattery" parent="." instance=ExtResource("14_si")]
+position = Vector2(7740, 470)
+interact_id = "part_battery"
+prompt_label = "Take Battery"
+flag_to_set = "found_battery"
+toast_message = "Collected High-Capacity Battery (3/3 parts)"
+icon_style = "power"
+
+[node name="BioLabHambie" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(7520, 470)
+enemy_id = "enemy_hambie"
+
+[node name="BioLabZombie" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(7680, 470)
+enemy_id = "enemy_zombie"
+
+[node name="BroadcastLure" parent="." instance=ExtResource("11_lure")]
+position = Vector2(8600, 470)
+
+[node name="BroadcastEnergyDrink" parent="." instance=ExtResource("6_pickup")]
+position = Vector2(8740, 395)
+powerup_id = "powerup_energy_drink"
+
+[node name="BroadcastCrate" parent="." instance=ExtResource("9_crate")]
+position = Vector2(8880, 470)
+drop_weapon_id = "weapon_mop"
+
+[node name="MusicConsole" parent="." instance=ExtResource("14_si")]
+position = Vector2(8740, 470)
+interact_id = "music_console"
+prompt_label = "Blast Music"
+flag_to_set = "broadcast_music_active"
+required_flags = PackedStringArray("found_speaker", "found_cable", "found_battery")
+missing_req_toast = "Need Speaker, Cable, and Battery first!"
+toast_message = "Music blasting! Defend the console, then slip past the emptied corridor!"
+spawn_wave_zombies = 2
+trigger_lure = true
+icon_style = "speaker"
+
+[node name="InstrumentStudent" parent="." instance=ExtResource("14_si")]
+position = Vector2(8940, 470)
+interact_id = "instrument_student"
+prompt_label = "Free Locked Student"
+flag_to_set = "rescued_music_student"
+toast_message = "Freed the student locked in the instrument room!"
+xp_reward = 40
+icon_style = "student"
+
+[node name="BroadcastZombie1" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(8660, 470)
+enemy_id = "enemy_zombie"
+
+[node name="BroadcastZombie2" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(8860, 470)
+enemy_id = "enemy_zombie"
+
+[node name="LabZombie1" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(460, 470)
+enemy_id = "enemy_zombie"
+
+[node name="LabZombie2" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(960, 470)
+enemy_id = "enemy_zombie"
+
+[node name="LabZombie3" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(1140, 470)
+enemy_id = "enemy_zombie"
+
+[node name="LabZombie4" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(2320, 470)
+enemy_id = "enemy_zombie"
+
+[node name="LabHambie1" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(2420, 470)
+enemy_id = "enemy_hambie"
+
+[node name="LabZombie5" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(2520, 470)
+enemy_id = "enemy_zombie"
+
+[node name="LabZombie6" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(3560, 470)
+enemy_id = "enemy_zombie"
+
+[node name="LabHambie2" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(3660, 470)
+enemy_id = "enemy_hambie"
+
+[node name="LabZombie7" parent="." instance=ExtResource("7_enemy")]
+position = Vector2(3740, 470)
+enemy_id = "enemy_zombie"
+
+[node name="LabWingExit" type="Area2D" parent="."]
+position = Vector2(3940, 460)
+collision_layer = 8
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LabWingExit"]
+shape = SubResource("RectangleShape2D_exit")
+
+[node name="Visual" type="ColorRect" parent="LabWingExit"]
+offset_left = -18.0
+offset_top = -28.0
+offset_right = 18.0
+offset_bottom = 28.0
+color = Color(0.24, 0.78, 0.42, 1)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="GameHUD" parent="CanvasLayer" instance=ExtResource("13_hud")]

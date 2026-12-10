@@ -11,9 +11,12 @@ const BOSS_COLOR_CRIMSON := Color(0.86, 0.16, 0.22, 1.0)
 
 @onready var _status_label: Label = %StatusLabel
 @onready var _objective_label: Label = %ObjectiveLabel
+@onready var _areas_button: Button = %AreasButton
+@onready var _quest_log_button: Button = %QuestLogButton
 @onready var _pause_button: Button = %PauseButton
 @onready var _overlays: CanvasLayer = $Overlays
 @onready var _options_menu: Control = %OptionsMenu
+@onready var _quest_log: Control = %QuestLog
 @onready var _hp_bar: ProgressBar = %HpBar
 @onready var _hp_text: Label = %HpText
 @onready var _stamina_bar: ProgressBar = %StaminaBar
@@ -40,25 +43,35 @@ var _last_powerup_name: String = ""
 var _last_level: int = 1
 var _adrenaline_active: bool = false
 var _adrenaline_pulse: float = 0.0
+var _travel_panel: PanelContainer = null
+var _travel_list: VBoxContainer = null
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("game_hud")
 
+	_areas_button.pressed.connect(toggle_menu.bind("travel"))
+	_quest_log_button.pressed.connect(toggle_menu.bind("quests"))
 	_pause_button.pressed.connect(toggle_menu.bind("options"))
 	_options_menu.close_requested.connect(_on_options_closed)
+	_quest_log.close_requested.connect(_on_quest_log_closed)
 
 	GameManager.paused_changed.connect(_on_paused_changed)
 	SaveManager.unlock_flag_added.connect(_on_unlock_flag_added)
 	SaveManager.progression_changed.connect(_on_progression_changed)
 	SaveManager.hints_changed.connect(_on_hints_changed)
+	SaveManager.inventory_changed.connect(_on_inventory_changed)
 	SaveManager.slot_saved.connect(_on_slot_saved)
+	var qm := get_node_or_null("/root/QuestManager")
+	if qm != null and qm.has_signal("quest_completed"):
+		qm.connect("quest_completed", _on_quest_completed)
 
 	_adrenaline_vignette.draw.connect(_draw_adrenaline_vignette)
 	_init_bar_styles()
 	_last_level = SaveManager.get_level()
 	_build_toast_banner()
+	_build_travel_panel()
 	_refresh_status_label()
 	_update_xp_bar(SaveManager.get_xp_into_level())
 	_sync_input_context()
@@ -141,21 +154,74 @@ func _refresh_status_label() -> void:
 	var level := SaveManager.get_level()
 	var class_short := String(SaveManager.get_class_config().get("short_name", "Brawler"))
 	var hints_left := SaveManager.get_hints_left()
-	_status_label.text = "Lv.%d %s  •  HP: %d/%d  •  Hints: %d/5  •  %s" % [
+	_status_label.text = "Lv.%d %s  •  HP: %d/%d  •  Hints: %d/5  •  %s  •  S:%d K:%d L:%d" % [
 		level,
 		class_short,
 		_last_hp,
 		_last_max_hp,
 		hints_left,
 		p_name,
+		SaveManager.get_scrap(),
+		SaveManager.get_medkit_count(),
+		SaveManager.get_lure_count(),
 	]
 
 
-func toggle_menu(menu_name: String) -> void:
-	if menu_name != "options":
+func _on_inventory_changed(_scrap: int, _medkits: int, _lures: int) -> void:
+	_refresh_status_label()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo() or _options_menu.visible:
 		return
-	var should_open := not _options_menu.visible
-	GameManager.set_paused(should_open)
+	var sm := get_node_or_null("/root/StoryManager")
+	if sm != null and bool(sm.call("is_playing")):
+		return
+	if _travel_panel != null and _travel_panel.visible and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"area_map")):
+		get_viewport().set_input_as_handled()
+		toggle_menu("travel")
+		return
+	if event.is_action_pressed(&"area_map"):
+		get_viewport().set_input_as_handled()
+		toggle_menu("travel")
+		return
+	if event.is_action_pressed(&"quest_log"):
+		get_viewport().set_input_as_handled()
+		toggle_menu("quests")
+
+
+func toggle_menu(menu_name: String) -> void:
+	if menu_name == "options":
+		if _quest_log.visible:
+			_quest_log.hide()
+		if _travel_panel != null and _travel_panel.visible:
+			_travel_panel.hide()
+		var should_open := not _options_menu.visible
+		GameManager.set_paused(should_open)
+	elif menu_name == "quests":
+		if _options_menu.visible:
+			return
+		if _travel_panel != null and _travel_panel.visible:
+			_travel_panel.hide()
+		if _quest_log.visible:
+			_quest_log.call(&"close")
+		else:
+			_quest_log.call(&"open")
+			get_tree().paused = true
+			_sync_input_context()
+	elif menu_name == "travel":
+		if _options_menu.visible or _travel_panel == null:
+			return
+		if _quest_log.visible:
+			_quest_log.hide()
+		if _travel_panel.visible:
+			_travel_panel.hide()
+			get_tree().paused = false
+		else:
+			_refresh_travel_panel()
+			_travel_panel.show()
+			get_tree().paused = true
+		_sync_input_context()
 
 
 func show_toast(message: String) -> void:
@@ -247,6 +313,10 @@ func _draw_adrenaline_vignette() -> void:
 
 func _on_paused_changed(paused: bool) -> void:
 	if paused:
+		if _quest_log.visible:
+			_quest_log.hide()
+		if _travel_panel != null and _travel_panel.visible:
+			_travel_panel.hide()
 		_options_menu.call(&"open")
 	elif _options_menu.visible:
 		_options_menu.call(&"close")
@@ -257,8 +327,23 @@ func _on_options_closed() -> void:
 	GameManager.set_paused(false)
 
 
+func _on_quest_log_closed() -> void:
+	if not _options_menu.visible:
+		get_tree().paused = false
+	_sync_input_context()
+
+
+func _on_quest_completed(quest_id: String) -> void:
+	var qm := get_node_or_null("/root/QuestManager")
+	if qm == null or not qm.has_method("get_quest_info"):
+		return
+	var info: Dictionary = qm.call("get_quest_info", quest_id)
+	var title := String(info.get("title", quest_id))
+	show_toast("Quest Complete: %s!" % title)
+
+
 func _on_unlock_flag_added(flag: String) -> void:
-	if flag.begins_with("seen_"):
+	if flag.begins_with("seen_") or flag.begins_with("visited_area_") or flag.begins_with("cp_"):
 		return
 	var display := flag.replace("_", " ").capitalize()
 	show_toast("Unlocked: %s!" % display)
@@ -281,10 +366,71 @@ func _on_slot_saved(slot: int) -> void:
 
 
 func _sync_input_context() -> void:
-	if _options_menu.visible:
+	var travel_open := _travel_panel != null and _travel_panel.visible
+	if _options_menu.visible or _quest_log.visible or travel_open:
 		InputManager.set_context(InputManager.InputContext.MENU)
 	else:
 		InputManager.set_context(InputManager.InputContext.GAMEPLAY)
+
+
+func _build_travel_panel() -> void:
+	_travel_panel = PanelContainer.new()
+	_travel_panel.name = "AreaTravelPanel"
+	_travel_panel.visible = false
+	_travel_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	_travel_panel.add_to_group("pause_submodal")
+	_travel_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_travel_panel.offset_left = -210.0
+	_travel_panel.offset_right = 210.0
+	_travel_panel.offset_top = -220.0
+	_travel_panel.offset_bottom = 220.0
+	_overlays.add_child(_travel_panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 6)
+	_travel_panel.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "SCHOOL AREAS — FAST TRAVEL"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(title)
+
+	_travel_list = VBoxContainer.new()
+	_travel_list.add_theme_constant_override("separation", 4)
+	vbox.add_child(_travel_list)
+
+	var close_btn := Button.new()
+	close_btn.text = "Close [M / Esc]"
+	close_btn.pressed.connect(toggle_menu.bind("travel"))
+	vbox.add_child(close_btn)
+
+
+func _refresh_travel_panel() -> void:
+	if _travel_list == null:
+		return
+	for ch in _travel_list.get_children():
+		ch.queue_free()
+	for sid in GameManager.AREA_ORDER:
+		var btn := Button.new()
+		var display := GameManager.get_scene_display_name(sid)
+		if sid == GameManager.current_scene_id:
+			btn.text = "%s (Current)" % display
+			btn.disabled = true
+		elif GameManager.can_enter_scene(sid):
+			btn.text = display
+			btn.pressed.connect(_travel_to_area.bind(sid))
+		else:
+			btn.text = "%s (Locked)" % display
+			btn.disabled = true
+		_travel_list.add_child(btn)
+
+
+func _travel_to_area(scene_id: String) -> void:
+	if _travel_panel != null:
+		_travel_panel.hide()
+	get_tree().paused = false
+	_sync_input_context()
+	GameManager.travel_to_area(scene_id, "west")
 
 
 func _build_toast_banner() -> void:

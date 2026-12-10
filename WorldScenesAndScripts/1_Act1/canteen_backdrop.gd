@@ -1,14 +1,14 @@
 extends Node2D
 
 const WALL_LEFT := -200.0
-const WALL_RIGHT := 2200.0
+const WALL_RIGHT := 5750.0
 const CEILING_Y := 140.0
 const DADO_Y := 372.0
 const FLOOR_Y := 490.0
 const ABYSS_Y := 760.0
 
-const LIGHT_XS := [120.0, 460.0, 820.0, 1180.0, 1520.0, 1800.0]
-const WINDOW_XS := [200.0, 620.0, 1040.0, 1460.0]
+const LIGHT_XS := [120.0, 460.0, 820.0, 1180.0, 1520.0, 1860.0, 2240.0, 2600.0, 2960.0, 3300.0, 3660.0, 4040.0, 4420.0, 4800.0, 5180.0, 5460.0]
+const WINDOW_XS := [200.0, 620.0, 1040.0, 1460.0, 1900.0, 2940.0, 3340.0, 3960.0, 4440.0, 4960.0]
 
 
 func _init() -> void:
@@ -49,16 +49,17 @@ func _draw() -> void:
 	draw_rect(Rect2(board.position - Vector2(6, 6), board.size + Vector2(12, 12)), Color(0.30, 0.21, 0.13, 1.0))
 	draw_rect(board, Color(0.09, 0.18, 0.14, 1.0))
 
-	# Cafeteria service counter (x = 560..880)
+	# Cafeteria service counter & back kitchen prep counter
 	_draw_service_counter(560.0, 880.0)
+	_draw_service_counter(2320.0, 2820.0)
 
 	# "HYOSAN HIGH CANTEEN" header signboard
 	draw_rect(Rect2(590.0, 168.0, 260.0, 34.0), Color(0.10, 0.14, 0.22, 0.95))
 	draw_rect(Rect2(590.0, 168.0, 260.0, 34.0), Color(0.45, 0.60, 0.80, 0.8), false, 2.0)
 
-	# "EXIT ->" illuminated sign above $Goal (x = 1800)
-	draw_rect(Rect2(1748.0, 348.0, 104.0, 32.0), Color(0.07, 0.24, 0.12, 0.95))
-	draw_rect(Rect2(1748.0, 348.0, 104.0, 32.0), Color(0.32, 0.92, 0.45, 0.95), false, 2.0)
+	# "EXIT ->" illuminated sign above $Goal (x = 5460)
+	draw_rect(Rect2(5408.0, 348.0, 104.0, 32.0), Color(0.07, 0.24, 0.12, 0.95))
+	draw_rect(Rect2(5408.0, 348.0, 104.0, 32.0), Color(0.32, 0.92, 0.45, 0.95), false, 2.0)
 
 	# Overhead ceiling fixtures + light cones
 	for lx in LIGHT_XS:
@@ -104,7 +105,7 @@ func _draw_service_counter(x_start: float, x_end: float) -> void:
 
 func _build_labels() -> void:
 	_add_label(Vector2(590.0, 173.0), Vector2(260.0, 24.0), "HYOSAN HIGH CANTEEN", 15, Color(0.88, 0.94, 1.0, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_label(Vector2(1748.0, 353.0), Vector2(104.0, 24.0), "EXIT ->", 15, Color(0.45, 1.0, 0.58, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(Vector2(5408.0, 353.0), Vector2(104.0, 24.0), "EXIT ->", 15, Color(0.45, 1.0, 0.58, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 
 	var hints := [
 		"A/D Move",

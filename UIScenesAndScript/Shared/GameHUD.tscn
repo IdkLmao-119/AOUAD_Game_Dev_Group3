@@ -3,6 +3,7 @@
 [ext_resource type="Theme" path="res://UIScenesAndScript/Shared/ui_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://UIScenesAndScript/Shared/game_hud.gd" id="2_script"]
 [ext_resource type="PackedScene" path="res://UIScenesAndScript/Options/Options.tscn" id="3_options"]
+[ext_resource type="PackedScene" path="res://UIScenesAndScript/QuestLog/QuestLog.tscn" id="4_questlog"]
 
 [node name="GameHUD" type="Control"]
 layout_mode = 3
@@ -209,6 +210,20 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
+[node name="AreasButton" type="Button" parent="TopBar/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 40)
+layout_mode = 2
+focus_mode = 0
+text = "Areas [M]"
+
+[node name="QuestLogButton" type="Button" parent="TopBar/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 40)
+layout_mode = 2
+focus_mode = 0
+text = "Quests [Q]"
+
 [node name="PauseButton" type="Button" parent="TopBar/HBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 40)
@@ -278,7 +293,7 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 0.92)
 theme_override_font_sizes/font_size = 12
-text = "[A/D] Move • [Space] Jump • [J/Z] Attack • [Shift] Dodge • [L] Parry • [E] Interact • [H] Hint • [Esc] Pause"
+text = "[A/D] Move • [Space] Jump • [J/Z] Attack • [U] Heavy • [Shift] Dodge • [L] Parry • [E] Interact • [1] Kit • [2] Lure • [M] Areas • [Q] Quests • [H] Hint • [Esc] Pause"
 horizontal_alignment = 1
 
 [node name="Overlays" type="CanvasLayer" parent="."]
@@ -289,3 +304,7 @@ unique_name_in_owner = true
 visible = false
 show_save_button = true
 show_main_menu_button = true
+
+[node name="QuestLog" parent="Overlays" instance=ExtResource("4_questlog")]
+unique_name_in_owner = true
+visible = false

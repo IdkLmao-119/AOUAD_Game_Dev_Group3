@@ -27,6 +27,7 @@ signal difficulty_changed(difficulty: String)
 signal player_name_changed(player_name: String)
 signal progression_changed(level: int, xp: int, class_id: String)
 signal hints_changed(hints_left: int)
+signal inventory_changed(scrap: int, medkits: int, lures: int)
 
 var _current_slot: int = 0
 var _player_name: String = DEFAULT_PLAYER_NAME
@@ -38,6 +39,9 @@ var _class_id: String = DEFAULT_CLASS_ID
 var _xp: int = 0
 var _level: int = 1
 var _hints_left: int = MAX_HINTS
+var _scrap: int = 0
+var _medkit_count: int = 0
+var _lure_count: int = 0
 
 
 func _ready() -> void:
@@ -62,10 +66,18 @@ func reset_state() -> void:
 	_xp = 0
 	_level = 1
 	_hints_left = MAX_HINTS
+	_scrap = 0
+	_medkit_count = 0
+	_lure_count = 0
+	inventory_changed.emit(_scrap, _medkit_count, _lure_count)
+	var qm := get_node_or_null("/root/QuestManager")
+	if qm != null and qm.has_method("reset"):
+		qm.call("reset")
 
 
 func build_save_data() -> Dictionary:
 	var gm := get_node_or_null("/root/GameManager")
+	var qm := get_node_or_null("/root/QuestManager")
 	var scene_id := _saved_scene
 	if gm != null and "current_scene_id" in gm:
 		var cid: String = str(gm.current_scene_id)
@@ -88,6 +100,10 @@ func build_save_data() -> Dictionary:
 		"xp": _xp,
 		"level": _level,
 		"hints_left": _hints_left,
+		"scrap": _scrap,
+		"medkits": _medkit_count,
+		"lures": _lure_count,
+		"quests": qm.call("to_save_data") if qm != null and qm.has_method("to_save_data") else {},
 	}
 
 
@@ -108,8 +124,16 @@ func apply_save_data(data: Dictionary) -> void:
 	_xp = maxi(0, int(data.get("xp", 0)))
 	_level = maxi(1, int(data.get("level", 1 + (_xp / 100))))
 	_hints_left = clampi(int(data.get("hints_left", MAX_HINTS)), 0, MAX_HINTS)
+	_scrap = maxi(0, int(data.get("scrap", 0)))
+	_medkit_count = maxi(0, int(data.get("medkits", 0)))
+	_lure_count = maxi(0, int(data.get("lures", 0)))
+	var qm := get_node_or_null("/root/QuestManager")
+	if qm != null and qm.has_method("load_save_data"):
+		var qdata: Variant = data.get("quests", {})
+		qm.call("load_save_data", qdata if qdata is Dictionary else {})
 	progression_changed.emit(_level, _xp, _class_id)
 	hints_changed.emit(_hints_left)
+	inventory_changed.emit(_scrap, _medkit_count, _lure_count)
 
 
 func get_saved_scene() -> String:
@@ -186,6 +210,67 @@ func get_unlocked_powerups() -> Array[String]:
 	return _unlocked_powerups.duplicate()
 
 
+func has_skill(skill_flag: String) -> bool:
+	return has_unlock_flag(skill_flag)
+
+
+func get_scrap() -> int:
+	return _scrap
+
+
+func add_scrap(amount: int) -> void:
+	if amount <= 0:
+		return
+	_scrap += amount
+	inventory_changed.emit(_scrap, _medkit_count, _lure_count)
+
+
+func spend_scrap(amount: int) -> bool:
+	if amount <= 0 or _scrap < amount:
+		return false
+	_scrap -= amount
+	inventory_changed.emit(_scrap, _medkit_count, _lure_count)
+	return true
+
+
+func get_medkit_count() -> int:
+	return _medkit_count
+
+
+func add_medkit(amount: int = 1) -> void:
+	if amount <= 0:
+		return
+	_medkit_count += amount
+	inventory_changed.emit(_scrap, _medkit_count, _lure_count)
+
+
+func consume_medkit() -> bool:
+	if _medkit_count <= 0:
+		return false
+	_medkit_count -= 1
+	inventory_changed.emit(_scrap, _medkit_count, _lure_count)
+	return true
+
+
+func get_lure_count() -> int:
+	return _lure_count
+
+
+func add_lure(amount: int = 1) -> void:
+	if amount <= 0:
+		return
+	_lure_count += amount
+	inventory_changed.emit(_scrap, _medkit_count, _lure_count)
+
+
+func consume_lure() -> bool:
+	if _lure_count <= 0:
+		return false
+	_lure_count -= 1
+	inventory_changed.emit(_scrap, _medkit_count, _lure_count)
+	return true
+
+
 func get_class_id() -> String:
 	return _class_id
 
@@ -245,7 +330,8 @@ func add_xp(amount: int) -> int:
 
 
 func get_max_hp() -> int:
-	return int(get_class_config().get("base_hp", 100)) + (_level - 1) * 10
+	var hp_bonus := mini(140, mini(_level - 1, 9) * 10 + maxi(0, _level - 10) * 4)
+	return int(get_class_config().get("base_hp", 100)) + hp_bonus
 
 
 func get_max_stamina() -> float:

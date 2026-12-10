@@ -55,6 +55,11 @@ func take_hit(dmg: int, _attacker_x: float = 0.0, _knockback: float = 0.0) -> vo
 	queue_redraw()
 	if hp <= 0:
 		SaveManager.add_xp(xp_reward)
+		SaveManager.add_scrap(3 if SaveManager.get_class_id() == "scavenger" else 2)
+		if GameManager.current_scene_id == "act_3":
+			var qm := get_node_or_null("/root/QuestManager")
+			if qm != null and qm.has_method("report_event"):
+				qm.call("report_event", "rooftop_crate_broken")
 		SFXManager.play("crate_break")
 		var parent := get_parent()
 		GameManager.spawn_burst(parent, global_position, Color(0.72, 0.48, 0.24), 10)
