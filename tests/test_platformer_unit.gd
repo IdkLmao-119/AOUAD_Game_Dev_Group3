@@ -70,6 +70,7 @@ func _run() -> void:
 		sm.reset_state()
 		_check(not sm.has_powerup("powerup_double_jump"), "SaveManager.reset_state clears powerups")
 		_check(sm.load_slot(99) and sm.has_powerup("powerup_double_jump"), "SaveManager loads slot 99")
+		_check(sm.save_game(), "SaveManager.save_game() preserves active slot after load_slot")
 		_check(sm.get_scrap() == 5 and sm.get_medkit_count() == 2 and sm.get_lure_count() == 1, "SaveManager slot 99 persists scrap, medkits, and lures")
 		sm.set_difficulty("hard")
 		sm.new_game("Runner")
@@ -166,6 +167,10 @@ func _run() -> void:
 		for cid in ["ch1_lunch_break", "ch2_locked_in", "ch3_shakedown", "ch4_first_aid", "ch5_recordings", "ch6_volume", "ch7_hambie", "ch8_combination", "ch9_last_signal", "ch9_ending"]:
 			_check(stm.has_cutscene(cid), "StoryManager parsed cutscene '%s'" % cid)
 		_check(not stm.check_condition("nonexistent_flag"), "StoryManager.check_condition returns false for unset flag")
+		if sm != null:
+			stm._queued_cutscenes.append("ch5_recordings")
+			sm.reset_state()
+			_check(stm._queued_cutscenes.is_empty(), "SaveManager.reset_state clears queued StoryManager cutscenes")
 
 	print("=== Platformer Unit Tests Summary: %d passed, %d failed ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)

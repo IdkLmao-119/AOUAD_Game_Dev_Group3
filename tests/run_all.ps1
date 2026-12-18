@@ -14,6 +14,7 @@ if ([string]::IsNullOrWhiteSpace($GodotPath)) {
 $suites = @(
 	@{ Name = "Unit (Headless)"; Args = @("--headless", "--path", ".", "-s", "res://tests/test_platformer_unit.gd") },
 	@{ Name = "Integration (Headless)"; Args = @("--headless", "--path", ".", "-s", "res://tests/test_platformer_integration.gd") },
+	@{ Name = "Integration (Windowed)"; Args = @("--path", ".", "-s", "res://tests/test_platformer_integration.gd") },
 	@{ Name = "Full QA (Headless)"; Args = @("--headless", "--path", ".", "-s", "res://tests/test_platformer_full.gd") },
 	@{ Name = "Full QA (Windowed)"; Args = @("--path", ".", "-s", "res://tests/test_platformer_full.gd") },
 	@{ Name = "Live Scene Flow (Windowed)"; Args = @("--path", ".", "-s", "res://tests/test_live_flow.gd") }

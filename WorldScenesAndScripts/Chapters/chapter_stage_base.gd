@@ -191,11 +191,13 @@ func _spawn_keypad(pos: Vector2) -> void:
 	var ok_btn := Button.new()
 	ok_btn.text = "Unlock"
 	ok_btn.pressed.connect(func(): try_keypad_code(_keypad_input.text if _keypad_input != null else ""))
+	ok_btn.gui_input.connect(_on_keypad_gui_input)
 	btn_row.add_child(ok_btn)
 
 	var close_btn := Button.new()
 	close_btn.text = "Close"
 	close_btn.pressed.connect(_close_keypad)
+	close_btn.gui_input.connect(_on_keypad_gui_input)
 	btn_row.add_child(close_btn)
 
 

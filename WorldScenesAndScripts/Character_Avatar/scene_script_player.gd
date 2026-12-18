@@ -574,5 +574,5 @@ func _die() -> void:
 	if GameManager.current_scene_id != "":
 		GameManager.forget(GameManager.current_scene_id)
 		GameManager.reload_current_scene()
-	else:
+	elif get_tree().current_scene != null:
 		get_tree().call_deferred("reload_current_scene")

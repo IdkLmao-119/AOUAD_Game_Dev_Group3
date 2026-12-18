@@ -18,8 +18,24 @@ func _check(cond: bool, label: String) -> void:
 		print("[FAIL] ", label)
 
 
+func _tap_joypad(btn_idx: int) -> void:
+	var ev_down := InputEventJoypadButton.new()
+	ev_down.button_index = btn_idx
+	ev_down.pressed = true
+	Input.parse_input_event(ev_down)
+	await physics_frame
+	await process_frame
+	var ev_up := InputEventJoypadButton.new()
+	ev_up.button_index = btn_idx
+	ev_up.pressed = false
+	Input.parse_input_event(ev_up)
+	await process_frame
+
+
 func _run() -> void:
 	print("=== Platformer Integration Tests ===")
+	var im := root.get_node_or_null("InputManager")
+	var sm := root.get_node_or_null("SaveManager")
 
 	# 1. MainMenu scene
 	var menu_scene := load("res://UIScenesAndScript/MainMenu/MainMenu.tscn") as PackedScene
@@ -35,9 +51,42 @@ func _run() -> void:
 		menu.queue_free()
 		await process_frame
 
+	# 1b. MainMenu Options, Controls & Volume/Fullscreen integration
+	if menu_scene != null and sm != null:
+		var gm_opt := root.get_node_or_null("GameManager")
+		var orig_master: float = gm_opt.get_bus_volume("Master") if gm_opt != null else 1.0
+		var orig_fs: bool = sm.is_fullscreen()
+		var menu2 := menu_scene.instantiate()
+		root.add_child(menu2)
+		await process_frame
+		menu2._on_options_button_pressed()
+		var m_opt := menu2.get_node_or_null("%OptionsMenu")
+		_check(m_opt != null and m_opt.visible == true, "MainMenu opens %OptionsMenu")
+		if m_opt != null and gm_opt != null:
+			var m_slider := m_opt.get_node_or_null("%MasterSlider") as HSlider
+			if m_slider != null:
+				m_slider.value = 0.4
+			_check(is_equal_approx(gm_opt.get_bus_volume("Master"), 0.4), "Options %MasterSlider updates Master audio bus")
+			var fs_btn := m_opt.get_node_or_null("%FullscreenButton") as Button
+			m_opt._on_fullscreen_button_pressed()
+			_check(sm.is_fullscreen() == (not orig_fs) and fs_btn != null and fs_btn.text == ("Fullscreen" if not orig_fs else "Windowed"), "Options %FullscreenButton toggles fullscreen state")
+			m_opt._on_fullscreen_button_pressed()
+			_check(sm.is_fullscreen() == orig_fs, "Options %FullscreenButton toggles back to original state")
+			m_opt.call(&"close")
+			gm_opt.set_bus_volume("Master", orig_master)
+			sm.save_settings()
+		menu2._on_controls_pressed()
+		var m_ctrl := menu2.get_node_or_null("%ControlsOverlay") as Control
+		_check(m_ctrl != null and m_ctrl.visible == true, "MainMenu opens %ControlsOverlay")
+		var esc_menu_ev := InputEventAction.new()
+		esc_menu_ev.action = "ui_cancel"
+		esc_menu_ev.pressed = true
+		menu2._unhandled_input(esc_menu_ev)
+		_check(m_ctrl != null and m_ctrl.visible == false, "MainMenu %ControlsOverlay closes on ui_cancel")
+		menu2.queue_free()
+		await process_frame
+
 	# 2. Act1 scene
-	var im := root.get_node_or_null("InputManager")
-	var sm := root.get_node_or_null("SaveManager")
 	if sm != null:
 		sm.reset_state()
 	if im != null:
@@ -60,6 +109,21 @@ func _run() -> void:
 		var patrol_enemy := act1.get_node_or_null("PatrolEnemy")
 		_check(patrol_enemy != null and is_equal_approx(patrol_enemy.move_speed, 90.0),
 			"PatrolEnemy loads move_speed 90.0 from GameDB")
+		if patrol_enemy != null:
+			var ztex: Texture2D = patrol_enemy._get_sprite_texture()
+			_check(patrol_enemy.get_sprite_key() == "zombie" and ztex != null and ztex.get_size() == Vector2(352, 96),
+				"PatrolEnemy loads zombie 352x96 sprite sheet")
+		var enemy_scene := load("res://WorldScenesAndScripts/Enemies/PatrolEnemy.tscn") as PackedScene
+		if enemy_scene != null:
+			var hambie := enemy_scene.instantiate()
+			hambie.enemy_id = "enemy_hambie"
+			act1.add_child(hambie)
+			await process_frame
+			var htex: Texture2D = hambie._get_sprite_texture()
+			_check(hambie.get_sprite_key() == "hambie" and htex != null and htex.get_size() == Vector2(352, 96),
+				"PatrolEnemy loads hambie 352x96 sprite sheet")
+			hambie.queue_free()
+			await process_frame
 
 		var player := act1.get_node_or_null("Player")
 		var hud := act1.get_node_or_null("CanvasLayer/GameHUD")
@@ -125,6 +189,15 @@ func _run() -> void:
 					player.take_damage(15, enemy_for_parry.global_position.x)
 					_check(player.hp == hp_pre_parry and enemy_for_parry.hp < enemy_hp_pre_parry and enemy_for_parry.stagger_timer > 1.0, "Parry negates damage, counter-hits, and triggers parry stun")
 
+			player.apply_powerup("powerup_energy_drink")
+			player.apply_powerup("powerup_painkillers")
+			player.apply_powerup("powerup_hambie_serum")
+			await process_frame
+			_check(hud.get_node("%SpdLabel").visible == true, "GameHUD shows SPD badge on speed buff")
+			_check(hud.get_node("%DefLabel").visible == true, "GameHUD shows DEF badge on defense buff")
+			_check(hud.get_node("%DmgLabel").visible == true, "GameHUD shows DMG badge on attack buff")
+			_check(hud.get_node("%InfectionBar").visible == true, "GameHUD shows InfectionBar when infected")
+
 			var crate := act1.get_node_or_null("BreakableCrate")
 			if crate != null and player != null:
 				player.global_position = crate.global_position + Vector2(-24, 0)
@@ -165,8 +238,87 @@ func _run() -> void:
 			gm.current_scene_id = "act_1"
 			gm.set_paused(true)
 			_check(hud.get_node("%OptionsMenu").visible == true, "GameManager.set_paused(true) shows %OptionsMenu")
+			var pause_opt := hud.get_node("%OptionsMenu")
+			_check(pause_opt.get_node("%ControlsButton").visible == true, "Pause %OptionsMenu shows %ControlsButton")
+			pause_opt._on_controls_button_pressed()
+			var pause_ctrl := pause_opt.get_node("%ControlsOverlay") as Control
+			_check(pause_ctrl.visible == true and pause_ctrl.is_in_group("pause_submodal"), "Pause %ControlsOverlay opens as pause_submodal")
+			var esc_pause_ev := InputEventAction.new()
+			esc_pause_ev.action = "ui_cancel"
+			esc_pause_ev.pressed = true
+			gm._input(esc_pause_ev)
+			pause_opt._unhandled_input(esc_pause_ev)
+			_check(gm.is_paused() == true and pause_ctrl.visible == false, "ui_cancel closes pause %ControlsOverlay without unpausing game")
 			gm.set_paused(false)
 			_check(hud.get_node("%OptionsMenu").visible == false, "GameManager.set_paused(false) hides %OptionsMenu")
+
+			# Live Joypad button dispatch verification (all newly wired gamepad actions)
+			if im != null and player != null and sm != null:
+				im.set_context(im.InputContext.GAMEPLAY)
+				await _tap_joypad(JOY_BUTTON_LEFT_STICK)
+				_check(hud.get_node("%QuestLog").visible == true and paused == true,
+					"Joypad L3 (quest_log) opens QuestLog")
+				await _tap_joypad(JOY_BUTTON_LEFT_STICK)
+				_check(hud.get_node("%QuestLog").visible == false and paused == false and im.is_gameplay_enabled(),
+					"Joypad L3 (quest_log) closes QuestLog and restores GAMEPLAY")
+
+				await _tap_joypad(JOY_BUTTON_RIGHT_STICK)
+				_check(hud.get_node("Overlays/AreaTravelPanel").visible == true and paused == true,
+					"Joypad R3 (area_map) opens AreaTravelPanel")
+				await _tap_joypad(JOY_BUTTON_RIGHT_STICK)
+				_check(hud.get_node("Overlays/AreaTravelPanel").visible == false and paused == false and im.is_gameplay_enabled(),
+					"Joypad R3 (area_map) closes AreaTravelPanel and restores GAMEPLAY")
+
+				await _tap_joypad(JOY_BUTTON_START)
+				_check(gm.is_paused() == true and hud.get_node("%OptionsMenu").visible == true,
+					"Joypad Start (tl_pause) opens pause menu")
+				await _tap_joypad(JOY_BUTTON_START)
+				_check(gm.is_paused() == false and hud.get_node("%OptionsMenu").visible == false,
+					"Joypad Start (tl_pause) resumes gameplay")
+
+				sm.add_medkit(1)
+				player.hp = 40
+				await _tap_joypad(JOY_BUTTON_DPAD_UP)
+				_check(player.hp > 40 and sm.get_medkit_count() == 0,
+					"Joypad D-Up (use_medkit) heals player and consumes kit")
+
+				sm.add_lure(1)
+				gm.clear_sound_lure()
+				await _tap_joypad(JOY_BUTTON_DPAD_DOWN)
+				_check(gm.get_active_lure_position() != null and sm.get_lure_count() == 0,
+					"Joypad D-Down (throw_lure) deploys active lure and consumes lure")
+				gm.clear_sound_lure()
+
+				sm.add_unlock_flag("skill_heavy_swing")
+				player.stamina = player.max_stamina
+				player.attack_cooldown_timer = 0.0
+				player.slash_timer = 0.0
+				var stam_pre_heavy: float = player.stamina
+				await _tap_joypad(JOY_BUTTON_RIGHT_SHOULDER)
+				_check(player.stamina < stam_pre_heavy and player.slash_timer > 0.0,
+					"Joypad RB (heavy_attack) triggers heavy attack")
+
+				player.attack_cooldown_timer = 0.0
+				player.slash_timer = 0.0
+				await _tap_joypad(JOY_BUTTON_X)
+				_check(player.slash_timer > 0.0, "Joypad X (attack) triggers melee swing")
+
+				player.dodge_timer = 0.0
+				player.stamina = player.max_stamina
+				await _tap_joypad(JOY_BUTTON_B)
+				_check(player.dodge_timer > 0.0, "Joypad B (dodge) triggers dodge roll")
+
+				player.dodge_timer = 0.0
+				player.parry_cooldown = 0.0
+				player.parry_timer = 0.0
+				player.stamina = player.max_stamina
+				await _tap_joypad(JOY_BUTTON_LEFT_SHOULDER)
+				_check(player.parry_timer > 0.0, "Joypad LB (parry) activates parry stance")
+
+				var hints_pre_joy: int = sm.get_hints_left()
+				await _tap_joypad(JOY_BUTTON_BACK)
+				_check(sm.get_hints_left() == hints_pre_joy - 1, "Joypad Back (mentor_hint) uses a mentor hint")
+
 			gm.current_scene_id = ""
 			gm.forget("act_1")
 
@@ -281,12 +433,60 @@ func _run() -> void:
 			sm.add_scrap(5)
 			_check(benches[0].craft_recipe("first_aid_kit", ch2_player) and sm.get_medkit_count() == 1, "CraftingBench crafts First-Aid Kit from Scrap")
 			_check(benches[0].craft_recipe("noise_lure", ch2_player) and sm.get_lure_count() == 1, "CraftingBench crafts Pocket Noise Lure from Scrap")
+			benches[0].open_bench(ch2_player)
+			_check(benches[0].is_bench_open() == true and im != null and im.context == im.InputContext.MENU and benches[0]._panel.is_in_group("pause_submodal"),
+				"CraftingBench opens as pause_submodal in MENU context")
+			benches[0].close_bench()
+			_check(benches[0].is_bench_open() == false and im != null and im.context == im.InputContext.GAMEPLAY,
+				"CraftingBench restores GAMEPLAY context on close")
 		if not locks.is_empty() and ch2_player != null:
 			locks[0].start_lockdown(ch2_player)
 			locks[0].complete_lockdown()
 			_check(sm != null and sm.has_unlock_flag("lockdown_ch2_cleared"), "WaveLockdown completion sets lockdown_ch2_cleared")
+
+		# Checkpoint + weapon durability + vitals + Continue persistence round-trip
+		var gm_persist := root.get_node_or_null("GameManager")
+		var expected_cp_pos := Vector2.ZERO
+		var expected_hp: int = 0
+		if not cps.is_empty() and sm != null and gm_persist != null and ch2_player != null:
+			gm_persist.current_scene_id = "ch_2"
+			ch2_player.equip_weapon("weapon_chair")
+			ch2_player.weapon_durability = 3
+			sm.set_equipped_weapon("weapon_chair", 3)
+			ch2_player.hp = 62
+			ch2_player.infection = 25
+			ch2_player._emit_stats()
+			cps[0].activate_checkpoint(ch2_player)
+			expected_cp_pos = cps[0].global_position
+			expected_hp = ch2_player.hp
+			_check(sm.save_slot(98), "SaveManager saves slot 98 at Ch2 checkpoint")
+
 		ch2.queue_free()
 		await process_frame
+
+		if not cps.is_empty() and sm != null and gm_persist != null:
+			sm.reset_state()
+			_check(gm_persist.recall("checkpoint_ch_2", null) == null, "SaveManager.reset_state clears checkpoint memory")
+			_check(sm.load_slot(98), "SaveManager loads slot 98 for Continue")
+			_check(sm.save_game() == true, "SaveManager.save_game succeeds after load_slot (active slot preserved)")
+			_check(sm.get_saved_scene() == "ch_2" and sm.get_checkpoint_scene() == "ch_2", "Loaded slot 98 restores saved_scene and checkpoint_scene")
+			var ch2_loaded := ch2_scene.instantiate()
+			root.add_child(ch2_loaded)
+			await process_frame
+			await process_frame
+			var lp2 := ch2_loaded.get_node_or_null("Player")
+			_check(lp2 != null and absf(lp2.global_position.x - expected_cp_pos.x) < 2.0 and lp2.global_position.distance_to(expected_cp_pos) <= 8.0, "Continued player spawns at saved checkpoint position")
+			_check(lp2 != null and lp2.weapon_id == "weapon_chair" and lp2.weapon_durability == 3, "Continued player restores weapon_chair and durability 3")
+			_check(lp2 != null and lp2.hp == expected_hp and lp2.infection == 25, "Continued player restores saved HP and infection")
+			if lp2 != null:
+				gm_persist.current_scene_id = ""
+				lp2._die()
+				_check(lp2._dying == true and sm.get_saved_hp() == -1 and sm.get_saved_infection() == 0, "Player._die() guards re-entry and clears saved vitals")
+			ch2_loaded.queue_free()
+			await process_frame
+			sm.delete_save(98)
+			gm_persist.forget("checkpoint_ch_2")
+			gm_persist.current_scene_id = ""
 
 	for ch_path in [
 		"res://WorldScenesAndScripts/Chapters/Ch4FirstAid.tscn",
@@ -306,9 +506,32 @@ func _run() -> void:
 	if ch8_scene != null:
 		if sm != null:
 			sm.reset_state()
+			sm.apply_chapter_select_loadout("ch_8")
+			_check(sm.has_powerup("powerup_double_jump") and sm.has_skill("skill_heavy_swing") and sm.get_medkit_count() >= 1 and sm.get_lure_count() >= 1,
+				"Chapter Select ch_8 loadout grants Double Jump, skills, medkit, and lure")
 		var ch8 := ch8_scene.instantiate()
 		root.add_child(ch8)
 		await process_frame
+		var ch8_player := ch8.get_node_or_null("Player")
+		_check(ch8_player != null and ch8_player.has_double_jump == true and ch8_player.max_hp > 100,
+			"Ch8 Player receives Chapter Select Double Jump and boosted max_hp")
+		ch8.open_keypad()
+		_check(ch8._keypad_overlay != null and ch8._keypad_overlay.visible == true and ch8._keypad_panel.visible == true and ch8._keypad_overlay.is_in_group("pause_submodal") and im != null and im.context == im.InputContext.MENU,
+			"Ch8 RooftopKeypad opens as pause_submodal in MENU context")
+		var unlock_btn: Button = null
+		if ch8._keypad_panel != null:
+			for bnode in ch8._keypad_panel.find_children("", "Button", true, false):
+				if bnode is Button and bnode.text == "Unlock":
+					unlock_btn = bnode
+					break
+		if unlock_btn != null:
+			unlock_btn.grab_focus()
+			var esc_kp_ev := InputEventAction.new()
+			esc_kp_ev.action = "ui_cancel"
+			esc_kp_ev.pressed = true
+			unlock_btn.gui_input.emit(esc_kp_ev)
+		_check(ch8._keypad_panel != null and ch8._keypad_panel.visible == false and im != null and im.context == im.InputContext.GAMEPLAY,
+			"Ch8 RooftopKeypad closes on ui_cancel even when Unlock button is focused")
 		_check(ch8.try_keypad_code("000") == false, "Ch8 keypad rejects invalid code")
 		_check(ch8.try_keypad_code("429") == true and sm != null and sm.has_unlock_flag("keypad_429_unlocked"), "Ch8 keypad 429 sets keypad_429_unlocked")
 		ch8.queue_free()
@@ -328,7 +551,12 @@ func _run() -> void:
 		_check(act3_status != null and "100/100" in act3_status.text, "Act3 wires Player stats to GameHUD")
 		var act3_west := act3.get_node_or_null("WestAreaPortal")
 		_check(act3_west != null and act3_west.get("target_scene_id") == "ch_8" and act3_west.get("spawn_side") == "east", "Act3 spawns WestAreaPortal targeting ch_8 east side")
-		_check(act3.get_node_or_null("BossGwinam") != null, "Act3 has BossGwinam")
+		var act3_boss := act3.get_node_or_null("BossGwinam")
+		_check(act3_boss != null, "Act3 has BossGwinam")
+		if act3_boss != null:
+			var gtex: Texture2D = act3_boss._get_sprite_texture()
+			_check(act3_boss.get_sprite_key() == "gwinam" and gtex != null and gtex.get_size() == Vector2(352, 96),
+				"BossGwinam loads gwinam 352x96 sprite sheet")
 		for _f in range(10):
 			await physics_frame
 		if sm != null:
@@ -354,6 +582,54 @@ func _run() -> void:
 		_check(p_east != null and is_equal_approx(p_east.global_position.x, 5320.0), "Act1 places Player at east return position (x=5320) when spawn_side == 'east'")
 		act1_east.queue_free()
 		await process_frame
+
+	# 5. StoryManager quest cutscenes, gwinam portrait, external SFX/Music, Joypad InputMap
+	var stm := root.get_node_or_null("StoryManager")
+	if stm != null and sm != null and im != null:
+		sm.reset_state()
+		var gwinam_info: Dictionary = stm.get_speaker_info("gwinam", "neutral")
+		var g_portrait: Variant = gwinam_info.get("portrait")
+		_check(g_portrait is AtlasTexture and (g_portrait as AtlasTexture).atlas != null,
+			"StoryManager provides AtlasTexture fallback portrait for gwinam")
+		_check(stm.QUEST_COMPLETION_CUTSCENES.get("quest_ch5_recordings", "") == "ch5_recordings" and stm.QUEST_COMPLETION_CUTSCENES.get("quest_ch6_broadcast", "") == "ch6_volume",
+			"StoryManager maps quest_ch5_recordings and quest_ch6_broadcast to completion cutscenes")
+		im.set_context(im.InputContext.GAMEPLAY)
+		stm.play("ch5_recordings")
+		await process_frame
+		_check(stm.is_playing() and im.context == im.InputContext.MENU, "StoryManager.play('ch5_recordings') locks input to MENU")
+		stm.stop()
+		_check(not stm.is_playing() and im.context == im.InputContext.GAMEPLAY, "StoryManager.stop() restores GAMEPLAY input context")
+		sm.reset_state()
+
+	var sfx := root.get_node_or_null("SFXManager")
+	if sfx != null:
+		_check(sfx._overrides.size() >= 20, "SFXManager loaded external .wav overrides for >= 20 clips")
+		var all_wav_ok := true
+		for cname in sfx._overrides.keys():
+			if not sfx.play(String(cname)):
+				all_wav_ok = false
+		_check(all_wav_ok, "SFXManager.play() succeeds for all external .wav overrides")
+		var loops_ok := true
+		for tname in ["menu", "tension", "boss"]:
+			var stream: Variant = sfx._music_tracks.get(tname)
+			if not (stream is AudioStreamWAV and (stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD):
+				loops_ok = false
+		_check(loops_ok, "SFXManager music tracks are looping AudioStreamWAV streams")
+
+	var expected_joy := {
+		"heavy_attack": JOY_BUTTON_RIGHT_SHOULDER,
+		"use_medkit": JOY_BUTTON_DPAD_UP,
+		"throw_lure": JOY_BUTTON_DPAD_DOWN,
+		"quest_log": JOY_BUTTON_LEFT_STICK,
+		"area_map": JOY_BUTTON_RIGHT_STICK,
+	}
+	for act_name in expected_joy.keys():
+		var found_btn := false
+		for ev in InputMap.action_get_events(act_name):
+			if ev is InputEventJoypadButton and (ev as InputEventJoypadButton).button_index == int(expected_joy[act_name]):
+				found_btn = true
+				break
+		_check(found_btn, "InputMap binds joypad button for '%s'" % act_name)
 
 	if sm != null:
 		sm.reset_state()

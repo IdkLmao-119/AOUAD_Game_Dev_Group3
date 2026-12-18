@@ -274,13 +274,21 @@ func _test_save_settings_and_menus() -> void:
 	)
 	sm.reset_state()
 
-	# Export preset & GameDB .remap readiness check
-	_check(FileAccess.file_exists("res://export_presets.cfg"), "export_presets.cfg exists for Windows Desktop export")
-	var ep_file := FileAccess.open("res://export_presets.cfg", FileAccess.READ)
-	var ep_text := ep_file.get_as_text() if ep_file != null else ""
-	if ep_file != null:
-		ep_file.close()
-	_check("*.txt" in ep_text, "export_presets.cfg includes *.txt story files")
+	# Export preset & packed story .txt verification
+	if FileAccess.file_exists("res://export_presets.cfg"):
+		_check(true, "export_presets.cfg exists for Windows Desktop export")
+		var ep_file := FileAccess.open("res://export_presets.cfg", FileAccess.READ)
+		var ep_text := ep_file.get_as_text() if ep_file != null else ""
+		if ep_file != null:
+			ep_file.close()
+		_check("*.txt" in ep_text, "export_presets.cfg includes *.txt story files")
+	else:
+		_check(FileAccess.file_exists("res://project.binary"), "Packed export (.pck) contains project.binary")
+		var story_packed := true
+		for spath in StoryManager.STORY_FILES:
+			if not FileAccess.file_exists(String(spath)):
+				story_packed = false
+		_check(story_packed, "Packed export (.pck) includes all *.txt story files")
 
 	# MainMenu verification
 	var menu_scene := load("res://UIScenesAndScript/MainMenu/MainMenu.tscn") as PackedScene

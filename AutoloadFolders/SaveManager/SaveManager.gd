@@ -91,6 +91,12 @@ func reset_state() -> void:
 	var qm := get_node_or_null("/root/QuestManager")
 	if qm != null and qm.has_method("reset"):
 		qm.call("reset")
+	var stm := get_node_or_null("/root/StoryManager")
+	if stm != null:
+		if stm.has_method("stop"):
+			stm.call("stop")
+		if stm.has_method("clear_queued_cutscenes"):
+			stm.call("clear_queued_cutscenes")
 
 
 func build_save_data() -> Dictionary:
@@ -482,8 +488,8 @@ func load_slot(slot: int) -> bool:
 	var data := _read_json(_slot_path(slot))
 	if data.is_empty():
 		return false
-	_current_slot = slot
 	apply_save_data(data)
+	_current_slot = slot
 	slot_loaded.emit(slot)
 	return true
 
