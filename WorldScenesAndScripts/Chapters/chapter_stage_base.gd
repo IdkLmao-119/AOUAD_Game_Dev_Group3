@@ -6,6 +6,7 @@ const AREA_PORTAL_SCENE := preload("res://WorldScenesAndScripts/Interactables/Ar
 
 var won: bool = false
 var _cfg: Dictionary = {}
+var _keypad_overlay: ColorRect = null
 var _keypad_panel: PanelContainer = null
 var _keypad_input: LineEdit = null
 var _keypad_status: Label = null
@@ -60,7 +61,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _keypad_in_range and InputManager.is_interact_just_pressed():
+	if _keypad_in_range and not get_tree().paused and InputManager.is_interact_just_pressed():
 		if _keypad_panel != null and _keypad_panel.visible:
 			_close_keypad()
 		else:
@@ -104,6 +105,7 @@ func _on_goal_body_entered(body: Node) -> void:
 	else:
 		$CanvasLayer/GameHUD.show_toast("%s ->" % GameManager.get_scene_display_name(next_scene) if not next_scene.is_empty() else "%s Complete!" % String(_cfg.get("title", chapter_id)))
 	GameManager.forget("checkpoint_" + chapter_id)
+	SaveManager.clear_checkpoint()
 	SaveManager.save_game()
 	if get_tree().current_scene != null and not next_scene.is_empty():
 		GameManager.travel_to_area(next_scene, "west")
@@ -139,15 +141,28 @@ func _spawn_keypad(pos: Vector2) -> void:
 	layer.layer = 62
 	add_child(layer)
 
+	_keypad_overlay = ColorRect.new()
+	_keypad_overlay.visible = false
+	_keypad_overlay.color = Color(0.0, 0.0, 0.0, 0.45)
+	_keypad_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_keypad_overlay.focus_mode = Control.FOCUS_ALL
+	_keypad_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	_keypad_overlay.add_to_group("pause_submodal")
+	_keypad_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_keypad_overlay.gui_input.connect(_on_keypad_gui_input)
+	layer.add_child(_keypad_overlay)
+
 	_keypad_panel = PanelContainer.new()
 	_keypad_panel.visible = false
 	_keypad_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	_keypad_panel.add_to_group("pause_submodal")
+	_keypad_panel.gui_input.connect(_on_keypad_gui_input)
 	_keypad_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_keypad_panel.offset_left = -160
 	_keypad_panel.offset_right = 160
 	_keypad_panel.offset_top = -95
 	_keypad_panel.offset_bottom = 95
-	layer.add_child(_keypad_panel)
+	_keypad_overlay.add_child(_keypad_panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
@@ -162,6 +177,7 @@ func _spawn_keypad(pos: Vector2) -> void:
 	_keypad_input.placeholder_text = "Enter 3-digit PIN..."
 	_keypad_input.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_keypad_input.text_submitted.connect(func(txt: String): try_keypad_code(txt))
+	_keypad_input.gui_input.connect(_on_keypad_gui_input)
 	vbox.add_child(_keypad_input)
 
 	_keypad_status = Label.new()
@@ -193,7 +209,10 @@ func open_keypad() -> void:
 	]
 	if _keypad_status != null:
 		_keypad_status.text = "Clues Found: " + clues
+	if _keypad_overlay != null:
+		_keypad_overlay.visible = true
 	_keypad_panel.visible = true
+	InputManager.set_context(InputManager.InputContext.MENU)
 	if _keypad_input != null:
 		_keypad_input.grab_focus()
 	if DisplayServer.get_name() != "headless":
@@ -201,10 +220,19 @@ func open_keypad() -> void:
 
 
 func _close_keypad() -> void:
+	if _keypad_overlay != null:
+		_keypad_overlay.visible = false
 	if _keypad_panel != null:
 		_keypad_panel.visible = false
+	InputManager.set_context(InputManager.InputContext.GAMEPLAY)
 	if DisplayServer.get_name() != "headless":
 		get_tree().paused = false
+
+
+func _on_keypad_gui_input(event: InputEvent) -> void:
+	if _keypad_panel != null and _keypad_panel.visible and event.is_action_pressed("ui_cancel") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		_close_keypad()
 
 
 func try_keypad_code(raw_code: String) -> bool:

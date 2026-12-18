@@ -42,6 +42,13 @@ var _hints_left: int = MAX_HINTS
 var _scrap: int = 0
 var _medkit_count: int = 0
 var _lure_count: int = 0
+var _weapon_id: String = ""
+var _weapon_durability: int = -1
+var _checkpoint_scene: String = ""
+var _checkpoint_pos: Vector2 = Vector2.ZERO
+var _saved_hp: int = -1
+var _saved_infection: int = 0
+var _fullscreen: bool = false
 
 
 func _ready() -> void:
@@ -56,6 +63,7 @@ func new_game(player_name: String = DEFAULT_PLAYER_NAME) -> void:
 
 
 func reset_state() -> void:
+	var prev_cp_scene := _checkpoint_scene
 	_current_slot = 0
 	_player_name = DEFAULT_PLAYER_NAME
 	_difficulty = NEW_GAME_DIFFICULTY
@@ -69,6 +77,16 @@ func reset_state() -> void:
 	_scrap = 0
 	_medkit_count = 0
 	_lure_count = 0
+	_weapon_id = ""
+	_weapon_durability = -1
+	_checkpoint_scene = ""
+	_checkpoint_pos = Vector2.ZERO
+	_saved_hp = -1
+	_saved_infection = 0
+	if not prev_cp_scene.is_empty():
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and gm.has_method("forget"):
+			gm.call("forget", "checkpoint_" + prev_cp_scene)
 	inventory_changed.emit(_scrap, _medkit_count, _lure_count)
 	var qm := get_node_or_null("/root/QuestManager")
 	if qm != null and qm.has_method("reset"):
@@ -103,6 +121,12 @@ func build_save_data() -> Dictionary:
 		"scrap": _scrap,
 		"medkits": _medkit_count,
 		"lures": _lure_count,
+		"weapon_id": _weapon_id,
+		"weapon_durability": _weapon_durability,
+		"checkpoint_scene": _checkpoint_scene,
+		"checkpoint_pos": [_checkpoint_pos.x, _checkpoint_pos.y],
+		"player_hp": _saved_hp,
+		"player_infection": _saved_infection,
 		"quests": qm.call("to_save_data") if qm != null and qm.has_method("to_save_data") else {},
 	}
 
@@ -127,6 +151,27 @@ func apply_save_data(data: Dictionary) -> void:
 	_scrap = maxi(0, int(data.get("scrap", 0)))
 	_medkit_count = maxi(0, int(data.get("medkits", 0)))
 	_lure_count = maxi(0, int(data.get("lures", 0)))
+	var wid := str(data.get("weapon_id", ""))
+	if not wid.is_empty() and GameDB.has_weapon(wid):
+		_weapon_id = wid
+		_weapon_durability = int(data.get("weapon_durability", -1))
+	else:
+		_weapon_id = ""
+		_weapon_durability = -1
+	var cp_scene := str(data.get("checkpoint_scene", ""))
+	var cp_arr: Variant = data.get("checkpoint_pos", [])
+	if not cp_scene.is_empty() and cp_arr is Array and (cp_arr as Array).size() >= 2:
+		_checkpoint_scene = cp_scene
+		_checkpoint_pos = Vector2(float(cp_arr[0]), float(cp_arr[1]))
+		if _checkpoint_pos != Vector2.ZERO:
+			var gm := get_node_or_null("/root/GameManager")
+			if gm != null and gm.has_method("remember"):
+				gm.call("remember", "checkpoint_" + _checkpoint_scene, _checkpoint_pos)
+	else:
+		_checkpoint_scene = ""
+		_checkpoint_pos = Vector2.ZERO
+	_saved_hp = int(data.get("player_hp", -1))
+	_saved_infection = clampi(int(data.get("player_infection", 0)), 0, 99)
 	var qm := get_node_or_null("/root/QuestManager")
 	if qm != null and qm.has_method("load_save_data"):
 		var qdata: Variant = data.get("quests", {})
@@ -354,6 +399,65 @@ func use_hint() -> bool:
 	return true
 
 
+func set_equipped_weapon(wid: String, durability: int) -> void:
+	if wid.is_empty():
+		_weapon_id = ""
+		_weapon_durability = -1
+	elif GameDB.has_weapon(wid):
+		_weapon_id = wid
+		_weapon_durability = durability
+
+
+func get_equipped_weapon_id() -> String:
+	return _weapon_id
+
+
+func get_equipped_weapon_durability() -> int:
+	return _weapon_durability
+
+
+func set_checkpoint(scene_id: String, pos: Vector2) -> void:
+	_checkpoint_scene = scene_id
+	_checkpoint_pos = pos
+
+
+func clear_checkpoint() -> void:
+	if not _checkpoint_scene.is_empty():
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and gm.has_method("forget"):
+			gm.call("forget", "checkpoint_" + _checkpoint_scene)
+	_checkpoint_scene = ""
+	_checkpoint_pos = Vector2.ZERO
+
+
+func get_checkpoint_scene() -> String:
+	return _checkpoint_scene
+
+
+func get_checkpoint_pos() -> Vector2:
+	return _checkpoint_pos
+
+
+func set_player_vitals(hp_val: int, infection_val: int) -> void:
+	if hp_val <= 0 or infection_val >= 100:
+		return
+	_saved_hp = hp_val
+	_saved_infection = clampi(infection_val, 0, 99)
+
+
+func clear_player_vitals() -> void:
+	_saved_hp = -1
+	_saved_infection = 0
+
+
+func get_saved_hp() -> int:
+	return _saved_hp
+
+
+func get_saved_infection() -> int:
+	return _saved_infection
+
+
 func save_game(slot: int = _current_slot) -> bool:
 	if slot < 1:
 		return false
@@ -426,6 +530,42 @@ func get_slot_info(slot: int) -> Dictionary:
 	}
 
 
+func is_fullscreen() -> bool:
+	return _fullscreen
+
+
+func set_fullscreen(enabled: bool) -> void:
+	_fullscreen = enabled
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func apply_chapter_select_loadout(scene_id: String) -> void:
+	var order := ["act_1", "ch_2", "ch_3", "ch_4", "ch_5", "ch_6", "ch_7", "ch_8", "act_3"]
+	var idx := order.find(scene_id)
+	if idx <= 0:
+		return
+	add_xp(idx * 80)
+	if idx >= 1:
+		add_unlock_flag("skill_silent_step")
+	if idx >= 2:
+		unlock_powerup("powerup_double_jump")
+		add_unlock_flag("unlock_double_jump")
+		add_unlock_flag("skill_parry")
+	if idx >= 3:
+		add_unlock_flag("skill_med_kit_plus")
+	if idx >= 4:
+		add_unlock_flag("skill_noise_lure")
+	if idx >= 5:
+		add_unlock_flag("skill_iron_lungs")
+	if idx >= 6:
+		add_unlock_flag("skill_adrenaline")
+	if idx >= 7:
+		add_unlock_flag("skill_heavy_swing")
+		add_medkit(1)
+		add_lure(1)
+
+
 func save_settings() -> bool:
 	var volumes := {}
 	var gm := get_node_or_null("/root/GameManager")
@@ -437,6 +577,7 @@ func save_settings() -> bool:
 	return _write_json(SETTINGS_PATH, {
 		"version": SETTINGS_FORMAT_VERSION,
 		"volumes": volumes,
+		"fullscreen": _fullscreen,
 	})
 
 
@@ -448,6 +589,7 @@ func load_settings() -> bool:
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null and gm.has_method("apply_volume_settings") and not volumes.is_empty():
 		gm.apply_volume_settings(volumes)
+	set_fullscreen(bool(data.get("fullscreen", false)))
 	return true
 
 

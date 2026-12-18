@@ -66,6 +66,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_blip_playback = null
+	if _blip_player != null:
+		_blip_player.stop()
+		_blip_player.stream = null
 	if StoryManager != null:
 		if StoryManager.line_shown.is_connected(_on_line_shown):
 			StoryManager.line_shown.disconnect(_on_line_shown)

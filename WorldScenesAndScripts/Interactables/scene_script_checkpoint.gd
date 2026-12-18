@@ -30,6 +30,7 @@ func activate_checkpoint(player: Node = null) -> void:
 	var target: Node = player if player != null else get_tree().get_first_node_in_group("player")
 	activated = true
 	GameManager.remember("checkpoint_" + GameManager.current_scene_id, global_position)
+	SaveManager.set_checkpoint(GameManager.current_scene_id, global_position)
 	SaveManager.add_unlock_flag("cp_" + checkpoint_id)
 	if target != null and "hp" in target and "max_hp" in target:
 		if not _healed_once:

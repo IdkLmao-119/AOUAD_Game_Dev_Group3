@@ -55,6 +55,7 @@ var _was_on_floor: bool = false
 var _shake_strength: float = 0.0
 var _shake_timer: float = 0.0
 var _hud_tick_timer: float = 0.0
+var _dying: bool = false
 
 
 func _ready() -> void:
@@ -64,13 +65,20 @@ func _ready() -> void:
 		global_position = cp
 	last_safe_position = global_position
 	max_hp = SaveManager.get_max_hp()
-	hp = max_hp
+	hp = clampi(SaveManager.get_saved_hp(), 1, max_hp) if SaveManager.get_saved_hp() > 0 else max_hp
 	max_stamina = SaveManager.get_max_stamina()
 	stamina = max_stamina
 	base_damage = SaveManager.get_base_damage()
+	infection = clampi(SaveManager.get_saved_infection(), 0, 99)
 	SaveManager.progression_changed.connect(_on_progression_changed)
 	if SaveManager.has_powerup("powerup_double_jump"):
 		grant_double_jump()
+	var saved_wid := SaveManager.get_equipped_weapon_id()
+	var saved_dur := SaveManager.get_equipped_weapon_durability()
+	if not saved_wid.is_empty() and equip_weapon(saved_wid):
+		if saved_dur > 0:
+			weapon_durability = mini(weapon_max_durability + 4, saved_dur)
+			SaveManager.set_equipped_weapon(weapon_id, weapon_durability)
 	call_deferred("_emit_stats")
 
 
@@ -294,6 +302,7 @@ func equip_weapon(new_weapon_id: String) -> bool:
 	weapon_cooldown = w.cooldown
 	weapon_durability = w.max_durability * 2 if SaveManager.get_class_id() == "brawler" else w.max_durability
 	weapon_max_durability = weapon_durability
+	SaveManager.set_equipped_weapon(weapon_id, weapon_durability)
 	SaveManager.add_unlock_flag("equipped_first_weapon")
 	_emit_stats()
 	return true
@@ -336,6 +345,7 @@ func attack_melee(dmg_mult: float = 1.0, kb_mult: float = 1.0, stun_dur: float =
 				weapon_max_durability = -1
 				SFXManager.play("weapon_break")
 				GameManager.spawn_floating_text(get_parent(), global_position + Vector2(0.0, -16.0), "WEAPON BROKE!", Color(1.0, 0.45, 0.3), 15)
+			SaveManager.set_equipped_weapon(weapon_id, weapon_durability)
 			_emit_stats()
 	return hits
 
@@ -383,6 +393,7 @@ func repair_weapon(bonus_uses: int = 10) -> bool:
 	if weapon_max_durability <= 0 or weapon_id.is_empty():
 		return false
 	weapon_durability = mini(weapon_max_durability + 4, maxi(weapon_durability, 0) + bonus_uses)
+	SaveManager.set_equipped_weapon(weapon_id, weapon_durability)
 	SFXManager.play("pickup")
 	_emit_stats()
 	return true
@@ -510,6 +521,8 @@ func grant_double_jump() -> void:
 
 
 func _emit_stats() -> void:
+	if hp > 0 and infection < 100:
+		SaveManager.set_player_vitals(hp, infection)
 	stats_changed.emit(hp, max_hp, _status_summary())
 	_emit_hud_state()
 
@@ -545,6 +558,19 @@ func _status_summary() -> String:
 
 
 func _die() -> void:
+	if _dying:
+		return
+	_dying = true
+	var death_msg := "DEFEATED — Restarting Stage..."
+	if infection >= 100:
+		death_msg = "OVERWHELMED BY INFECTION — Respawning..."
+	elif global_position.y > KILL_Y:
+		death_msg = "FELL — Respawning..."
+	elif GameManager.recall("checkpoint_" + GameManager.current_scene_id, null) is Vector2:
+		death_msg = "DEFEATED — Respawning at Checkpoint..."
+	SFXManager.play("alarm")
+	GameManager.flash_scene_title(death_msg)
+	SaveManager.clear_player_vitals()
 	if GameManager.current_scene_id != "":
 		GameManager.forget(GameManager.current_scene_id)
 		GameManager.reload_current_scene()

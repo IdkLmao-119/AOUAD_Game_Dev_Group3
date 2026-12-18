@@ -120,9 +120,9 @@ func update_hud_state(state: Dictionary) -> void:
 	_infection_bar.value = infection
 	_infection_text.text = "INF %d%%" % infection
 
-	_spd_label.visible = _has_active_buff(state, ["speed_buff", "speed_buff_timer", "spd"])
-	_def_label.visible = _has_active_buff(state, ["defense_buff", "defense_buff_timer", "def"])
-	_dmg_label.visible = _has_active_buff(state, ["damage_buff", "attack_buff_timer", "damage_buff_timer", "dmg"])
+	_spd_label.visible = _has_active_buff(state, ["speed_timer", "speed_buff", "speed_buff_timer", "spd"])
+	_def_label.visible = _has_active_buff(state, ["defense_timer", "defense_buff", "defense_buff_timer", "def"])
+	_dmg_label.visible = _has_active_buff(state, ["attack_timer", "damage_buff", "attack_buff_timer", "damage_buff_timer", "dmg"])
 
 	var was_adrenaline := _adrenaline_active
 	_adrenaline_active = bool(state.get("adrenaline", false))

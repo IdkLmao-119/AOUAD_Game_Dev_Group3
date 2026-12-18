@@ -41,6 +41,13 @@ const CHARACTERS: Dictionary = {
 	"byeongchan": {"name": "Lee Byeong-chan", "portraits": "res://Assets/Portraits/Byeongchan"},
 	"narrator": {"name": "", "portraits": ""},
 }
+const FALLBACK_SPRITES := {
+	"cheongsan": "res://Assets/2D/sprites/cheongsan.png",
+	"suhyeok": "res://Assets/2D/sprites/suhyeok.png",
+	"onjo": "res://Assets/2D/sprites/onjo.png",
+	"namra": "res://Assets/2D/sprites/namra.png",
+	"gwinam": "res://Assets/2D/sprites/enemy_gwinam.png",
+}
 const DEFAULT_EMOTION := "neutral"
 
 const DIALOGUE_BOX_SCENE := "res://UIScenesAndScript/DialogueBox/DialogueBox.tscn"
@@ -66,6 +73,7 @@ var _sfx: AudioStreamPlayer
 var _shake_tween: Tween
 var _shake_cam2d: Camera2D
 var _shake_base := Vector2.ZERO
+var _portrait_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -96,6 +104,13 @@ func _ready() -> void:
 		push_warning("StoryManager: no dialogue box at %s." % DIALOGUE_BOX_SCENE)
 
 	call_deferred("_check_initial_scene")
+
+
+func _exit_tree() -> void:
+	_portrait_cache.clear()
+	if _sfx != null:
+		_sfx.stop()
+		_sfx.stream = null
 
 
 func play(cutscene_id: String) -> void:
@@ -258,7 +273,27 @@ func get_speaker_info(speaker_id: String, emotion: String = "") -> Dictionary:
 			if String(e) != "" and ResourceLoader.exists(path):
 				portrait = load(path) as Texture2D
 				break
+	if portrait == null and FALLBACK_SPRITES.has(speaker_id):
+		portrait = _get_fallback_portrait(speaker_id)
 	return {"name": String(c.get("name", speaker_id.capitalize())), "portrait": portrait}
+
+
+func _get_fallback_portrait(speaker_id: String) -> Texture2D:
+	if _portrait_cache.has(speaker_id):
+		return _portrait_cache[speaker_id] as Texture2D
+	var path: String = FALLBACK_SPRITES[speaker_id]
+	var tex: Texture2D = ResourceLoader.load(path) as Texture2D
+	if tex == null:
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	if tex == null:
+		return null
+	var atlas := AtlasTexture.new()
+	atlas.atlas = tex
+	atlas.region = Rect2(12.0, 0.0, 64.0, 64.0)
+	_portrait_cache[speaker_id] = atlas
+	return atlas
 
 
 func shake_camera(strength: float = 8.0, duration: float = 0.4) -> void:
@@ -586,7 +621,7 @@ func _on_scene_changed(scene_id: String) -> void:
 		stop()
 	if DisplayServer.get_name() == "headless":
 		return
-	if not _queued_cutscenes.is_empty() and scene_id.begins_with("act_"):
+	if not _queued_cutscenes.is_empty() and (scene_id.begins_with("act_") or scene_id.begins_with("ch_")):
 		while not _queued_cutscenes.is_empty():
 			var qid: String = _queued_cutscenes.pop_front()
 			if not has_seen(qid):
@@ -607,7 +642,7 @@ func _on_quest_completed(quest_id: String) -> void:
 		return
 	var gm := _autoload("GameManager")
 	var current_scene := String(gm.get("current_scene_id")) if gm != null else ""
-	if current_scene.begins_with("act_") and not is_playing():
+	if (current_scene.begins_with("act_") or current_scene.begins_with("ch_")) and not is_playing():
 		play(cutscene_id)
 	elif not _queued_cutscenes.has(cutscene_id):
 		_queued_cutscenes.append(cutscene_id)

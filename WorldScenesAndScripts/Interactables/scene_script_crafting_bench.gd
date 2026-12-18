@@ -15,6 +15,7 @@ var _scrap_label: Label = null
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("crafting_benches")
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
@@ -24,10 +25,10 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if _panel != null and _panel.visible:
-		if Input.is_action_just_pressed("ui_cancel") or InputManager.is_interact_just_pressed():
+		if Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("interact"):
 			close_bench()
 		return
-	if player_in_range and InputManager.is_interact_just_pressed():
+	if player_in_range and not get_tree().paused and InputManager.is_interact_just_pressed():
 		open_bench(_player_ref)
 
 
@@ -40,6 +41,7 @@ func open_bench(player: Node = null) -> void:
 		return
 	_refresh_ui()
 	_panel.visible = true
+	InputManager.set_context(InputManager.InputContext.MENU)
 	if DisplayServer.get_name() != "headless":
 		get_tree().paused = true
 
@@ -47,6 +49,7 @@ func open_bench(player: Node = null) -> void:
 func close_bench() -> void:
 	if _panel != null:
 		_panel.visible = false
+	InputManager.set_context(InputManager.InputContext.GAMEPLAY)
 	if DisplayServer.get_name() != "headless":
 		get_tree().paused = false
 
@@ -94,6 +97,7 @@ func _build_ui() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.visible = false
+	_panel.add_to_group("pause_submodal")
 	_panel.custom_minimum_size = Vector2(360, 0)
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_panel.offset_left = -180

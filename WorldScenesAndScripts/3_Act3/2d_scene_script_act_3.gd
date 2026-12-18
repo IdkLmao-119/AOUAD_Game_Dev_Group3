@@ -169,6 +169,7 @@ func activate_emergency_siren() -> bool:
 
 	_spawn_zombie_swarm()
 	SaveManager.add_unlock_flag("cleared_act_3")
+	SaveManager.clear_checkpoint()
 	SaveManager.save_game()
 	_show_victory_panel()
 

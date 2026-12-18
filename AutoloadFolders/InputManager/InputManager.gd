@@ -139,3 +139,23 @@ func _register_default_actions() -> void:
 			var joy_ev := InputEventJoypadButton.new()
 			joy_ev.button_index = JOY_BUTTON_LEFT_SHOULDER
 			InputMap.action_add_event(action_name, joy_ev)
+		elif action_name == "heavy_attack":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_RIGHT_SHOULDER
+			InputMap.action_add_event(action_name, joy_ev)
+		elif action_name == "use_medkit":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_DPAD_UP
+			InputMap.action_add_event(action_name, joy_ev)
+		elif action_name == "throw_lure":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_DPAD_DOWN
+			InputMap.action_add_event(action_name, joy_ev)
+		elif action_name == "quest_log":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_LEFT_STICK
+			InputMap.action_add_event(action_name, joy_ev)
+		elif action_name == "area_map":
+			var joy_ev := InputEventJoypadButton.new()
+			joy_ev.button_index = JOY_BUTTON_RIGHT_STICK
+			InputMap.action_add_event(action_name, joy_ev)

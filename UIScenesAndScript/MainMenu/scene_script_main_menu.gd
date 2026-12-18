@@ -85,6 +85,7 @@ func _on_quick_play_button_pressed() -> void:
 
 func _start_stage(scene_id: String) -> void:
 	SaveManager.new_game()
+	SaveManager.apply_chapter_select_loadout(scene_id)
 	GameManager.change_scene(scene_id)
 
 

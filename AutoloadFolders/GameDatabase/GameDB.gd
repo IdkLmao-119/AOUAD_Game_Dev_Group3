@@ -14,6 +14,7 @@ var load_warnings := PackedStringArray()
 
 var _slug_regex := RegEx.new()
 var _records := {}
+var _loaded_paths := {}
 
 
 func _init() -> void:
@@ -34,6 +35,7 @@ func _reset_storage() -> void:
 
 func load_all() -> bool:
 	_reset_storage()
+	_loaded_paths.clear()
 	load_errors.clear()
 	load_warnings.clear()
 	is_loaded = false
@@ -80,14 +82,17 @@ func _scan_and_load(dir_path: String) -> void:
 		var full_path := dir_path.path_join(file_name)
 		if dir.current_is_dir():
 			_scan_and_load(full_path)
-		elif file_name.ends_with(".tres"):
-			var res := ResourceLoader.load(full_path)
-			if res == null:
-				load_errors.append("Failed to load resource: " + full_path)
-			elif res is DatabaseEntry:
-				_validate_and_register(res, full_path)
-			else:
-				load_warnings.append("Ignored non-DatabaseEntry resource: " + full_path)
+		elif file_name.ends_with(".tres") or file_name.ends_with(".tres.remap"):
+			var clean_path := full_path.trim_suffix(".remap")
+			if not _loaded_paths.has(clean_path):
+				_loaded_paths[clean_path] = true
+				var res := ResourceLoader.load(clean_path)
+				if res == null:
+					load_errors.append("Failed to load resource: " + clean_path)
+				elif res is DatabaseEntry:
+					_validate_and_register(res, clean_path)
+				else:
+					load_warnings.append("Ignored non-DatabaseEntry resource: " + clean_path)
 		file_name = dir.get_next()
 	dir.list_dir_end()
 

@@ -53,6 +53,24 @@ theme_override_font_sizes/font_size = 28
 text = "Options"
 horizontal_alignment = 1
 
+[node name="MasterRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MasterLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/MasterRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Master Volume"
+
+[node name="MasterSlider" type="HSlider" parent="CenterContainer/PanelContainer/MarginContainer/VBox/MasterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 1.0
+
 [node name="MusicRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -105,6 +123,22 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Casual"
 
+[node name="FullscreenRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FullscreenLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/FullscreenRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Display"
+
+[node name="FullscreenButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/FullscreenRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Windowed"
+
 [node name="ButtonsRow" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 10
@@ -114,6 +148,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Save Game"
+
+[node name="ControlsButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Controls"
 
 [node name="RestartButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ButtonsRow"]
 unique_name_in_owner = true
@@ -138,3 +178,64 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 1
 allow_saving = true
+
+[node name="ControlsOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.08, 0.88)
+
+[node name="ControlsCenter" type="CenterContainer" parent="ControlsOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ControlsPanel" type="PanelContainer" parent="ControlsOverlay/ControlsCenter"]
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+
+[node name="ControlsMargin" type="MarginContainer" parent="ControlsOverlay/ControlsCenter/ControlsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="ControlsVBox" type="VBoxContainer" parent="ControlsOverlay/ControlsCenter/ControlsPanel/ControlsMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ControlsTitle" type="Label" parent="ControlsOverlay/ControlsCenter/ControlsPanel/ControlsMargin/ControlsVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Controls"
+horizontal_alignment = 1
+
+[node name="ControlsBody" type="Label" parent="ControlsOverlay/ControlsCenter/ControlsPanel/ControlsMargin/ControlsVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Move: A / D or Arrows  (Pad: L-Stick / D-Pad)
+Jump / Wall-Jump / Double Jump: Space / W / Up  (Pad: A)
+Melee Attack: J / Z / Enter  (Pad: X)
+Heavy Break (Ch.7+): U / V  (Pad: RB)
+Dodge Roll: Shift / K / C  (Pad: B)
+Parry: L / X  (Pad: LB)
+Interact / Door / Bench / Lure: E / F  (Pad: Y)
+Medkit / Pocket Lure: 1 / 2  (Pad: D-Up / D-Down)
+Quest Log / Fast Travel: Q / Tab / M  (Pad: L3 / R3)
+Stage Hint / Pause: H / Esc  (Pad: Back / Start)"
+
+[node name="CloseControlsButton" type="Button" parent="ControlsOverlay/ControlsCenter/ControlsPanel/ControlsMargin/ControlsVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Close"

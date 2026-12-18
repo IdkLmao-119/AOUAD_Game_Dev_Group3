@@ -55,6 +55,7 @@ func _on_goal_body_entered(body: Node) -> void:
 	var had_skill := SaveManager.has_unlock_flag("skill_silent_step")
 	SaveManager.add_unlock_flag("skill_silent_step")
 	GameManager.forget("checkpoint_act_1")
+	SaveManager.clear_checkpoint()
 	SaveManager.save_game()
 	$CanvasLayer/GameHUD.show_toast("Ch.2 - Locked In ->" if had_skill else "Escaped the Canteen! SKILL UNLOCKED: Silent Step")
 	if get_tree().current_scene != null:

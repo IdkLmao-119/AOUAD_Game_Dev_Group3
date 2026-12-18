@@ -5,6 +5,16 @@ signal died(enemy_id: String)
 enum AttackState { IDLE, WINDUP, LUNGE, RECOVER }
 
 const GRAVITY := 1200.0
+const CELL_SIZE := Vector2(88.0, 96.0)
+const SPRITE_SCALE := 0.62
+const FEET_ANCHOR_Y := 90.0
+const SPRITE_PATHS := {
+	"zombie": "res://Assets/2D/sprites/enemy_zombie.png",
+	"hambie": "res://Assets/2D/sprites/enemy_hambie.png",
+	"gwinam": "res://Assets/2D/sprites/enemy_gwinam.png",
+}
+
+static var _sprite_textures: Dictionary = {}
 
 @export var enemy_id: String = "enemy_patrol"
 
@@ -179,47 +189,31 @@ func _draw() -> void:
 	var f: float = direction
 	var is_gwinam := enemy_id.begins_with("enemy_gwinam")
 	var is_hambie := enemy_id == "enemy_hambie"
-	var stride: float = sin(_walk_phase) * 3.5 if absf(velocity.x) > 5.0 else 0.0
-
-	var body_col := Color(0.24, 0.26, 0.30) if not is_gwinam else Color(0.18, 0.14, 0.18)
-	var coat_col := base_color.darkened(0.25)
-	if _hit_flash > 0.0:
-		body_col = body_col.lerp(Color.WHITE, _hit_flash * 0.85)
-		coat_col = coat_col.lerp(Color.WHITE, _hit_flash * 0.85)
-
-	# Lunge streak / windup crouch offset
 	var crouch_y: float = 3.0 if _attack_state == AttackState.WINDUP else 0.0
 	if _attack_state == AttackState.LUNGE:
 		draw_line(Vector2(-f * 10.0, -4.0), Vector2(-f * 26.0, -4.0), Color(1.0, 0.25, 0.25, 0.7), 3.0)
 		draw_line(Vector2(-f * 8.0, 4.0), Vector2(-f * 22.0, 4.0), Color(1.0, 0.25, 0.25, 0.55), 2.5)
 
-	# Shambling legs
-	draw_line(Vector2(-4.0, 5.0 + crouch_y), Vector2(-5.0 - stride, 13.0), body_col, 3.0)
-	draw_line(Vector2(4.0, 5.0 + crouch_y), Vector2(5.0 + stride, 13.0), body_col, 3.0)
-
-	# Tattered uniform / bully jacket torso
-	draw_rect(Rect2(-8.0, -7.0 + crouch_y, 16.0, 13.0 - crouch_y * 0.5), coat_col)
-	draw_rect(Rect2(-8.0, -7.0 + crouch_y, 16.0, 13.0 - crouch_y * 0.5), Color(0.1, 0.1, 0.12), false, 1.2)
-
-	# Lurching claws reaching toward direction
-	draw_line(Vector2(f * 5.0, -4.0 + crouch_y), Vector2(f * 13.0, -2.0 + stride * 0.3 + crouch_y), body_col.lightened(0.2), 2.5)
-	draw_line(Vector2(f * 5.0, 0.0 + crouch_y), Vector2(f * 12.0, 3.0 - stride * 0.3 + crouch_y), body_col.lightened(0.2), 2.5)
-
-	# Head + glowing eyes
-	var skin_col := Color(0.62, 0.72, 0.58) if not is_gwinam else Color(0.84, 0.68, 0.60)
-	if is_hambie:
-		skin_col = Color(0.75, 0.54, 0.62)
-	if _hit_flash > 0.0:
-		skin_col = skin_col.lerp(Color.WHITE, _hit_flash * 0.85)
-	draw_circle(Vector2(f * 1.5, -12.0 + crouch_y), 6.5, skin_col)
-	draw_rect(Rect2(-5.5 + f * 1.5, -18.5 + crouch_y, 11.0, 4.0), Color(0.12, 0.10, 0.12))
-
-	var eye_col := Color(1.0, 0.9, 0.25)
-	if is_hambie or is_gwinam or _attack_state == AttackState.WINDUP or _attack_state == AttackState.LUNGE:
-		eye_col = Color(1.0, 0.18, 0.28)
-	draw_circle(Vector2(f * 4.0, -12.0 + crouch_y), 1.8, eye_col)
-	if is_gwinam:
-		draw_line(Vector2(f * 1.5, -15.0 + crouch_y), Vector2(f * 6.0, -9.0 + crouch_y), Color(0.75, 0.12, 0.18), 1.5)
+	var tex := _get_sprite_texture()
+	if tex != null:
+		var frame_idx := 0
+		if _attack_state == AttackState.LUNGE:
+			frame_idx = 3
+		elif absf(velocity.x) > 5.0:
+			frame_idx = 1 if int(_walk_phase * 0.6) % 2 == 0 else 2
+		var src := Rect2(Vector2(float(frame_idx) * CELL_SIZE.x, 0.0), CELL_SIZE)
+		var dst_size := CELL_SIZE * SPRITE_SCALE
+		var dst_pos := Vector2(-dst_size.x * 0.5, 13.0 - FEET_ANCHOR_Y * SPRITE_SCALE + crouch_y)
+		var tint := Color.WHITE
+		if enemy_id == "enemy_gwinam_boss" and base_color.g < 0.2:
+			tint = Color(1.0, 0.75, 0.75, 1.0)
+		if _hit_flash > 0.0:
+			tint = tint.lerp(Color(1.8, 1.8, 1.8, 1.0), _hit_flash * 0.85)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(f, 1.0))
+		draw_texture_rect_region(tex, Rect2(dst_pos, dst_size), src, tint)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		_draw_procedural_body(f, is_gwinam, is_hambie, crouch_y)
 
 	# Stun or lunge telegraph overhead indicators
 	if stagger_timer > 0.0:
@@ -238,6 +232,59 @@ func _draw() -> void:
 		var ratio := clampf(float(hp) / float(maxi(1, max_hp)), 0.0, 1.0)
 		draw_rect(Rect2(-14.0, -26.0, 28.0, 4.0), Color(0.1, 0.1, 0.12, 0.85))
 		draw_rect(Rect2(-14.0, -26.0, 28.0 * ratio, 4.0), Color(0.95, 0.25, 0.3))
+
+
+func get_sprite_key() -> String:
+	if enemy_id.begins_with("enemy_gwinam"):
+		return "gwinam"
+	if enemy_id == "enemy_hambie":
+		return "hambie"
+	return "zombie"
+
+
+func _get_sprite_texture() -> Texture2D:
+	var key := get_sprite_key()
+	if _sprite_textures.has(key):
+		return _sprite_textures[key] as Texture2D
+	var path: String = SPRITE_PATHS.get(key, SPRITE_PATHS["zombie"])
+	var tex: Texture2D = ResourceLoader.load(path) as Texture2D
+	if tex == null:
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	_sprite_textures[key] = tex
+	return tex
+
+
+func _draw_procedural_body(f: float, is_gwinam: bool, is_hambie: bool, crouch_y: float) -> void:
+	var stride: float = sin(_walk_phase) * 3.5 if absf(velocity.x) > 5.0 else 0.0
+	var body_col := Color(0.24, 0.26, 0.30) if not is_gwinam else Color(0.18, 0.14, 0.18)
+	var coat_col := base_color.darkened(0.25)
+	if _hit_flash > 0.0:
+		body_col = body_col.lerp(Color.WHITE, _hit_flash * 0.85)
+		coat_col = coat_col.lerp(Color.WHITE, _hit_flash * 0.85)
+
+	draw_line(Vector2(-4.0, 5.0 + crouch_y), Vector2(-5.0 - stride, 13.0), body_col, 3.0)
+	draw_line(Vector2(4.0, 5.0 + crouch_y), Vector2(5.0 + stride, 13.0), body_col, 3.0)
+	draw_rect(Rect2(-8.0, -7.0 + crouch_y, 16.0, 13.0 - crouch_y * 0.5), coat_col)
+	draw_rect(Rect2(-8.0, -7.0 + crouch_y, 16.0, 13.0 - crouch_y * 0.5), Color(0.1, 0.1, 0.12), false, 1.2)
+	draw_line(Vector2(f * 5.0, -4.0 + crouch_y), Vector2(f * 13.0, -2.0 + stride * 0.3 + crouch_y), body_col.lightened(0.2), 2.5)
+	draw_line(Vector2(f * 5.0, 0.0 + crouch_y), Vector2(f * 12.0, 3.0 - stride * 0.3 + crouch_y), body_col.lightened(0.2), 2.5)
+
+	var skin_col := Color(0.62, 0.72, 0.58) if not is_gwinam else Color(0.84, 0.68, 0.60)
+	if is_hambie:
+		skin_col = Color(0.75, 0.54, 0.62)
+	if _hit_flash > 0.0:
+		skin_col = skin_col.lerp(Color.WHITE, _hit_flash * 0.85)
+	draw_circle(Vector2(f * 1.5, -12.0 + crouch_y), 6.5, skin_col)
+	draw_rect(Rect2(-5.5 + f * 1.5, -18.5 + crouch_y, 11.0, 4.0), Color(0.12, 0.10, 0.12))
+
+	var eye_col := Color(1.0, 0.9, 0.25)
+	if is_hambie or is_gwinam or _attack_state == AttackState.WINDUP or _attack_state == AttackState.LUNGE:
+		eye_col = Color(1.0, 0.18, 0.28)
+	draw_circle(Vector2(f * 4.0, -12.0 + crouch_y), 1.8, eye_col)
+	if is_gwinam:
+		draw_line(Vector2(f * 1.5, -15.0 + crouch_y), Vector2(f * 6.0, -9.0 + crouch_y), Color(0.75, 0.12, 0.18), 1.5)
 
 
 func take_hit(dmg: int, attacker_x: float, knockback_force: float = 220.0) -> void:

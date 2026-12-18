@@ -24,7 +24,45 @@ func _ready() -> void:
 	add_child(_music_player)
 	_build_clips()
 	_build_music_tracks()
+	_load_external_assets()
 	get_tree().node_added.connect(_on_node_added)
+
+
+func _load_external_assets() -> void:
+	for clip_name in _clips.keys():
+		var path := "res://Assets/Audio/sfx/%s.wav" % clip_name
+		if ResourceLoader.exists(path):
+			var s := ResourceLoader.load(path) as AudioStream
+			if s != null:
+				_overrides[clip_name] = s
+	for track_name in _music_tracks.keys():
+		var path := "res://Assets/Audio/music/%s.wav" % track_name
+		if ResourceLoader.exists(path):
+			var s := ResourceLoader.load(path) as AudioStream
+			if s is AudioStreamWAV:
+				var wav := s as AudioStreamWAV
+				wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				wav.loop_begin = 0
+				var bpf := 4 if wav.stereo else 2
+				wav.loop_end = wav.data.size() / bpf
+			if s != null:
+				_music_tracks[track_name] = s
+
+
+func _exit_tree() -> void:
+	var cb := Callable(self, "_on_node_added")
+	if get_tree() != null and get_tree().node_added.is_connected(cb):
+		get_tree().node_added.disconnect(cb)
+	if _music_player != null:
+		_music_player.stop()
+		_music_player.stream = null
+	for p in _players:
+		if p != null:
+			p.stop()
+			p.stream = null
+	_clips.clear()
+	_overrides.clear()
+	_music_tracks.clear()
 
 
 func _on_node_added(node: Node) -> void:
